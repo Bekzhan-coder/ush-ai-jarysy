@@ -114,10 +114,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #reader header{border-bottom:1px solid var(--line);padding-top:max(8px,env(safe-area-inset-top))}
 #reader footer{border-top:1px solid var(--line);padding-bottom:max(8px,env(safe-area-inset-bottom))}
 #reader header .ttl{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
-#rbody{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+#rbody{flex:1;overflow-y:auto;padding:14px 10px 24px;-webkit-overflow-scrolling:touch;background:light-dark(#e9e4dc,#141015)}
 #rbody canvas{width:100%;height:auto;display:block;margin:0 auto;box-shadow:0 1px 6px rgba(0,0,0,.15);background:#fff}
-.txt{max-width:640px;margin:0 auto;font:calc(18px*var(--fz,1))/1.7 Literata,Georgia,serif}
-.txt h3{font:700 1.05em/1.35 "Golos Text",system-ui,sans-serif;text-align:center;margin:1.2em 0 .8em;color:var(--plum)}
+.txt,.mushaf{color-scheme:light;background:#fff;color:#111;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.08);padding:22px 20px 26px}
+.txt{max-width:640px;margin:0 auto;font:calc(18px*var(--fz,1))/1.65 Literata,Georgia,serif}
+.txt h3{font:700 1.05em/1.35 "Golos Text",system-ui,sans-serif;text-align:center;margin:.6em 0 .8em;color:#111}
+.txt p{text-indent:1.2em;text-align:left;margin:0 0 .7em}
 .txt p{margin:0 0 .9em}
 .mushaf{max-width:680px;margin:0 auto;direction:rtl;text-align:justify;text-align-last:center;font:calc(30px*var(--fz,1))/2.05 "Scheherazade New",serif}
 .mushaf .sh{display:block;text-align:center;margin:8px 0;padding:4px;border:2px double var(--sun);border-radius:12px;font-size:24px}
@@ -228,7 +230,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
 </nav>
 
 <div id="reader" class="hidden" role="dialog" aria-label="Оқу">
-  <header><button id="rClose">Жабу</button><span class="ttl" id="rTitle"></span><button id="rFont" aria-label="Әріп өлшемі" style="padding:0 10px;flex:none">Aa</button><span class="live" id="rLive">0:00</span></header>
+  <header><button id="rClose">Жабу</button><span class="ttl" id="rTitle"></span><button id="rMinus" aria-label="Әріпті кішірейту" style="padding:0 10px;flex:none">A−</button><button id="rPlus" aria-label="Әріпті үлкейту" style="padding:0 10px;flex:none;font-weight:700">A+</button><span class="live" id="rLive">0:00</span></header>
   <div class="qnav hidden" id="qnav"><select id="qJuz" aria-label="Пара"></select><select id="qSur" aria-label="Сүре"></select><button id="qLeg" style="min-height:38px;flex:none;padding:0 10px">Түс</button></div>
   <div id="rbody"></div>
   <div id="idle" class="hidden">Үзіліс. Оқуды жалғастыру үшін экранды түрт.</div>
@@ -237,7 +239,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
 
 <dialog id="dlg"><div id="dlgBody"></div><div class="row" style="margin-top:14px" id="dlgBtns"></div></dialog>
 
-<script src="config.js?v=6"></script>
+<script src="config.js?v=7"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -428,13 +430,14 @@ setInterval(()=>{const nk=key(new Date());if(nk!==today){today=nk;sel=today}
  if(!R)return;const active=document.visibilityState==='visible'&&Date.now()-lastAct<IDLE*1000;
  $('idle').classList.toggle('hidden',active);$('rLive').classList.toggle('idle',!active);if(!active)return;
  const x=day(today);R.sec++;if(R.kind==='q')x.qs=(x.qs||0)+1;else x.bs=(x.bs||0)+1;if(R.sec%30===0)touch(20000);
- $('rLive').textContent=`${Math.floor(R.sec/60)}:${pad(R.sec%60)} оқылды`},1000);
-function openReader(r){R={sec:0,...r};lastAct=Date.now();$('rTitle').textContent=r.title;$('rLive').textContent='0:00 оқылды';$('qnav').classList.toggle('hidden',r.kind!=='q');
+ $('rLive').textContent=`${Math.floor(R.sec/60)}:${pad(R.sec%60)}`},1000);
+function openReader(r){R={sec:0,...r};lastAct=Date.now();$('rTitle').textContent=r.title;$('rLive').textContent='0:00';$('qnav').classList.toggle('hidden',r.kind!=='q');
  $('reader').classList.remove('hidden');document.body.style.overflow='hidden';R.show(R.page)}
 function closeReader(){if(!R)return;R=null;$('reader').classList.add('hidden');$('idle').classList.add('hidden');document.body.style.overflow='';touch(300);route()}
 $('rClose').onclick=closeReader;
-const FZ=[0.85,1,1.15,1.3,1.5];let fz=LS.get('rr2-fz',1);const applyFz=()=>$('rbody').style.setProperty('--fz',FZ[fz]);applyFz();
-$('rFont').onclick=()=>{fz=(fz+1)%FZ.length;LS.set('rr2-fz',fz);applyFz()};
+const FZ=[0.85,1,1.15,1.3,1.5,1.75];let fz=LS.get('rr2-fz',1);const applyFz=()=>$('rbody').style.setProperty('--fz',FZ[fz]);applyFz();
+const setFz=d=>{fz=Math.max(0,Math.min(FZ.length-1,fz+d));LS.set('rr2-fz',fz);applyFz();$('rMinus').disabled=fz===0;$('rPlus').disabled=fz===FZ.length-1};
+$('rMinus').onclick=()=>setFz(-1);$('rPlus').onclick=()=>setFz(1);setFz(0);
 function go(dir){if(!R)return;const p=R.page+dir;if(p<R.min||p>R.max)return;R.page=p;R.show(p);$('rbody').scrollTop=0}
 $('rNext').onclick=()=>go(1);$('rPrev').onclick=()=>go(-1);
 let tx=null;$('rbody').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
