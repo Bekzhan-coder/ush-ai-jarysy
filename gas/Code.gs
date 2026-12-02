@@ -7,9 +7,9 @@ var TZ = 'Asia/Almaty';
 var HEAD = ['id', 'nick', 'pin', 'token', 'created', 'updated', 'pts', 'streak', 'quran_pct', 'book', 'book_pct', 'data'];
 var START = '2026-12-10', END = '2027-03-08';
 var MONTHS = [
-  {from: '2026-12-10', to: '2027-01-08', q: 10, b: 15, z: 100, s: 100, fa: 1, th: 1},
-  {from: '2027-01-09', to: '2027-02-07', q: 20, b: 20, z: 200, s: 200, fa: 2, th: 2},
-  {from: '2027-02-08', to: '2027-03-08', q: 40, b: 20, z: 300, s: 300, fa: 7, th: 3}
+  {from: '2026-12-10', to: '2027-01-08', q: 15, b: 20, z: 100, s: 100, fa: 1, th: 1},
+  {from: '2027-01-09', to: '2027-02-07', q: 25, b: 25, z: 200, s: 200, fa: 2, th: 2},
+  {from: '2027-02-08', to: '2027-03-08', q: 50, b: 30, z: 300, s: 300, fa: 7, th: 3}
 ];
 
 function sheet_() {
