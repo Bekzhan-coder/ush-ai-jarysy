@@ -223,7 +223,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
 
 <dialog id="dlg"><div id="dlgBody"></div><div class="row" style="margin-top:14px" id="dlgBtns"></div></dialog>
 
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -269,6 +269,7 @@ function score(d,today){let pts=0;const W={};
 /* ---------- state ---------- */
 let today=key(new Date()),sel=today;
 let acc=LS.get('rr2-acc',null); // {id,nick,token}
+if(acc&&API&&!acc.token){acc=null;LS.del('rr2-acc')}
 let data=LS.get('rr2-data',{d:{},m:{books:{}}});data.d=data.d||{};data.m=data.m||{};data.m.books=data.m.books||{};
 let BOOKS=[];
 const day=k=>data.d[k]||(data.d[k]={});
@@ -304,7 +305,7 @@ function renderHome(){
  $('starts').innerHTML=STARTS.map(e=>evRow(e,'plain')).join('');
  const R=[['Құран, мин/күн','q'],['Кітап, мин/күн','b'],['Зікір, рет/күн','z'],['Салауат, рет/күн','s'],['Ораза, апта сайын','fa'],['Тәһажжуд, апта сайын','th']];
  $('norms').innerHTML=R.map(([n,f])=>`<tr><td>${n}</td>${MONTHS.map(m=>`<td class="n">${f==='fa'&&m.fa===7?'күн сайын':m[f]}</td>`).join('')}</tr>`).join('');
- $('regCard').classList.toggle('hidden',!!acc);$('meCard').classList.toggle('hidden',!acc);if(acc)$('meNick').textContent=acc.nick;
+ $('regCard').classList.toggle('hidden',!!acc);if(!API)$('regErr').textContent='Деректер қоры қосылмаған: тіркелу тек осы телефонда сақталады.';$('meCard').classList.toggle('hidden',!acc);if(acc)$('meNick').textContent=acc.nick;
  drawPath()}
 let loginMode=false;
 $('regSwap').onclick=()=>{loginMode=!loginMode;$('regTitle').textContent=loginMode?'Кіру':'Тіркелу';$('regBtn').textContent=loginMode?'Кіру':'Тіркелу';
