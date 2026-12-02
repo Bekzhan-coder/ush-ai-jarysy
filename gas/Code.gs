@@ -1,0 +1,131 @@
+/**
+ * Үш ай жарысы — деректер қоры (Google Sheets + Apps Script).
+ * Бұл кодты Google кестесінің Extensions > Apps Script бөліміне қойып,
+ * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) ретінде жарияла.
+ */
+var TZ = 'Asia/Almaty';
+var HEAD = ['id', 'nick', 'pin', 'token', 'created', 'updated', 'pts', 'streak', 'quran_pct', 'book', 'book_pct', 'data'];
+var START = '2026-12-10', END = '2027-03-08';
+var MONTHS = [
+  {from: '2026-12-10', to: '2027-01-08', q: 10, b: 15, z: 100, s: 100, fa: 1, th: 1},
+  {from: '2027-01-09', to: '2027-02-07', q: 20, b: 20, z: 100, s: 100, fa: 2, th: 2},
+  {from: '2027-02-08', to: '2027-03-08', q: 40, b: 20, z: 100, s: 100, fa: 7, th: 3}
+];
+
+function sheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var s = ss.getSheetByName('players');
+  if (!s) { s = ss.insertSheet('players'); s.appendRow(HEAD); s.setFrozenRows(1); }
+  return s;
+}
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function hash_(pin, id) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(pin) + ':' + id)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function rows_() { var s = sheet_(); var v = s.getDataRange().getValues(); return {s: s, v: v}; }
+function normNick_(n) { return String(n || '').trim().replace(/\s+/g, ' ').slice(0, 24); }
+
+/* ---------- scoring (сайттағы кодпен бірдей) ---------- */
+function addDays_(k, n) { var p = k.split('-'); var d = new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + n)); return d.toISOString().slice(0, 10); }
+function phase_(k) { for (var i = 0; i < MONTHS.length; i++) if (k >= MONTHS[i].from && k <= MONTHS[i].to) return MONTHS[i]; return k < START ? MONTHS[0] : MONTHS[2]; }
+function weekStart_(k) { var p = k.split('-'); var d = new Date(Date.UTC(+p[0], p[1] - 1, +p[2])); var w = (d.getUTCDay() + 6) % 7; return addDays_(k, -w); }
+function qm_(x) { return Math.floor(((+x.qs || 0) + (+x.qt || 0)) / 60); }
+function bm_(x) { return Math.floor(((+x.bs || 0) + (+x.bt || 0)) / 60); }
+function score_(d, today) {
+  var pts = 0, weeks = {};
+  Object.keys(d).forEach(function (k) {
+    if (k < START || k > END || k > today) return;
+    var x = d[k] || {}, m = phase_(k), q = qm_(x), b = bm_(x), z = +x.z || 0, s = +x.s || 0;
+    pts += q + Math.floor(b / 2) + Math.floor(z / 33) + Math.floor(s / 33) + (x.fa ? 15 : 0) + (x.th ? 10 : 0);
+    pts += (q >= m.q ? 5 : 0) + (b >= m.b ? 5 : 0) + (z >= m.z ? 5 : 0) + (s >= m.s ? 5 : 0);
+    var w = weekStart_(k); weeks[w] = weeks[w] || {fa: 0, th: 0, m: m};
+    weeks[w].fa += x.fa ? 1 : 0; weeks[w].th += x.th ? 1 : 0;
+  });
+  Object.keys(weeks).forEach(function (w) { var o = weeks[w]; if (o.fa >= o.m.fa) pts += 10; if (o.th >= o.m.th) pts += 10; });
+  var st = 0, k = today;
+  var ok = function (k) { return d[k] && qm_(d[k]) >= phase_(k).q; };
+  if (!ok(k)) k = addDays_(k, -1);
+  while (k >= START && ok(k)) { st++; k = addDays_(k, -1); }
+  return {pts: pts, st: st};
+}
+function clean_(data) {
+  var d = {}, src = (data && data.d) || {};
+  Object.keys(src).forEach(function (k) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k < '2026-12-01' || k > '2027-03-10') return;
+    var x = src[k] || {}, c = function (v, max) { v = Math.floor(+v || 0); return Math.max(0, Math.min(max, v)); };
+    d[k] = {qs: c(x.qs, 21600), qt: c(x.qt, 14400), bs: c(x.bs, 21600), bt: c(x.bt, 14400), z: c(x.z, 20000), s: c(x.s, 20000), fa: x.fa ? 1 : 0, th: x.th ? 1 : 0};
+  });
+  var m = (data && data.m) || {};
+  var books = {};
+  Object.keys(m.books || {}).slice(0, 20).forEach(function (id) { var b = m.books[id] || []; books[String(id).slice(0, 60)] = [Math.max(0, +b[0] || 0), Math.max(1, +b[1] || 1)]; });
+  return {d: d, m: {qpage: Math.max(0, Math.min(604, Math.floor(+m.qpage || 0))), books: books, cur: String(m.cur || '').slice(0, 60), curName: String(m.curName || '').slice(0, 80)}};
+}
+
+/* ---------- API ---------- */
+function doGet(e) {
+  var a = (e && e.parameter && e.parameter.a) || 'board';
+  if (a === 'board') return out_(board_());
+  return out_({ok: false, err: 'unknown'});
+}
+function doPost(e) {
+  var b = {};
+  try { b = JSON.parse(e.postData.contents); } catch (err) { return out_({ok: false, err: 'bad_json'}); }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (b.a === 'register') return out_(register_(b));
+    if (b.a === 'login') return out_(login_(b));
+    if (b.a === 'save') return out_(save_(b));
+    if (b.a === 'board') return out_(board_());
+    return out_({ok: false, err: 'unknown'});
+  } finally { lock.releaseLock(); }
+}
+function register_(b) {
+  var nick = normNick_(b.nick), pin = String(b.pin || '');
+  if (nick.length < 2) return {ok: false, err: 'nick_short'};
+  if (!/^\d{4}$/.test(pin)) return {ok: false, err: 'pin'};
+  var r = rows_();
+  for (var i = 1; i < r.v.length; i++) if (String(r.v[i][1]).toLowerCase() === nick.toLowerCase()) return {ok: false, err: 'nick_taken'};
+  var id = Utilities.getUuid().slice(0, 8), token = Utilities.getUuid();
+  var now = new Date();
+  r.s.appendRow([id, nick, hash_(pin, id), token, now, now, 0, 0, 0, '', 0, JSON.stringify({d: {}, m: {}})]);
+  return {ok: true, id: id, nick: nick, token: token, data: {d: {}, m: {}}};
+}
+function login_(b) {
+  var nick = normNick_(b.nick), pin = String(b.pin || '');
+  var r = rows_();
+  for (var i = 1; i < r.v.length; i++) {
+    var row = r.v[i];
+    if (String(row[1]).toLowerCase() !== nick.toLowerCase()) continue;
+    if (hash_(pin, row[0]) !== row[2]) return {ok: false, err: 'pin_wrong'};
+    var data = {}; try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
+    return {ok: true, id: row[0], nick: row[1], token: row[3], data: data};
+  }
+  return {ok: false, err: 'not_found'};
+}
+function save_(b) {
+  var r = rows_();
+  for (var i = 1; i < r.v.length; i++) {
+    if (r.v[i][3] !== b.token || !b.token) continue;
+    var data = clean_(b.data);
+    var sc = score_(data.d, today_());
+    var cur = data.m.cur, bp = cur && data.m.books[cur] ? Math.round(Math.min(1, (data.m.books[cur][0] + 1) / data.m.books[cur][1]) * 100) : 0;
+    r.s.getRange(i + 1, 6, 1, 7).setValues([[new Date(), sc.pts, sc.st, Math.round(data.m.qpage / 604 * 100), data.m.curName || '', bp, JSON.stringify(data)]]);
+    return {ok: true, pts: sc.pts, st: sc.st};
+  }
+  return {ok: false, err: 'token'};
+}
+function board_() {
+  var r = rows_(), t = today_(), list = [], tq = 0, tb = 0, tz = 0, ts = 0;
+  for (var i = 1; i < r.v.length; i++) {
+    var row = r.v[i], data = {};
+    try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
+    var d = data.d || {}, sc = score_(d, t);
+    Object.keys(d).forEach(function (k) { if (k < START || k > END) return; tq += qm_(d[k]); tb += bm_(d[k]); tz += +d[k].z || 0; ts += +d[k].s || 0; });
+    list.push({id: row[0], nick: row[1], pts: sc.pts, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
+  }
+  list.sort(function (a, b) { return b.pts - a.pts || b.st - a.st; });
+  return {ok: true, today: t, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
+}
