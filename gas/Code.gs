@@ -99,7 +99,10 @@ function login_(b) {
   for (var i = 1; i < r.v.length; i++) {
     var row = r.v[i];
     if (String(row[1]).toLowerCase() !== nick.toLowerCase()) continue;
-    if (hash_(pin, row[0]) !== row[2]) return {ok: false, err: 'pin_wrong'};
+    if (!/^\d{4}$/.test(pin)) return {ok: false, err: 'pin'};
+    // PIN ұмытылса: кестеде осы адамның "pin" ұяшығын тазала. Келесі кіргенде жазылған PIN жаңа PIN болады.
+    if (!row[2]) { r.s.getRange(i + 1, 3).setValue(hash_(pin, row[0])); }
+    else if (hash_(pin, row[0]) !== row[2]) return {ok: false, err: 'pin_wrong'};
     var data = {}; try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
     return {ok: true, id: row[0], nick: row[1], token: row[3], data: data};
   }
