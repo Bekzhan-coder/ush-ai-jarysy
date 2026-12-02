@@ -1,1 +1,4 @@
-[]
+[
+  {"id":"mangi-mugjiza","title":"Мәңгі мұғжиза","file":"mangi-mugjiza.json","type":"json"},
+  {"id":"kemeldik-kilti","title":"Кемелдік кілті","file":"kemeldik-kilti.json","type":"json"}
+]
