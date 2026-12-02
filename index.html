@@ -358,10 +358,9 @@ function renderToday(){
  `<div class="norm"><div class="nh"><h3>Салауат</h3><span class="v">${x.s||0} / ${m.s}</span></div>${bar(x.s||0,m.s)}
   <button class="tasbih" data-act="s"><span class="ar">اللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَعَلٰى آلِ مُحَمَّدٍ</span>Аллаһумма салли ғалә Мұхаммадин уә ғалә әли Мұхаммад<b>${x.s||0}</b></button></div>`+
  `<div class="norm"><div class="nh"><h3>Ораза</h3><span class="v">аптада ${wfa} / ${m.fa}</span></div>${dots(wfa,m.fa)}
-  <div class="row"><button class="chk" data-act="fa" aria-pressed="${!!x.fa}">${x.fa?'Ораза ұстадым':'Бүгін ораза ұстадым'}</button></div></div>`+
+  <div class="row"><button class="chk" data-act="fa" aria-pressed="${!!x.fa}">Бүгін ораза ұстадым</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Тәһажжуд</h3><span class="v">аптада ${wth} / ${m.th}</span></div>${dots(wth,m.th)}
-  <div class="row"><button class="chk" data-act="th" aria-pressed="${!!x.th}">${x.th?'Түнде тұрдым':'Түнде тұрдым деп белгілеу'}</button></div>
-  <div class="sub" style="margin:8px 0 0">Түн ортасынан кейін тұрсаң, «Кеше» күніне белгіле.</div></div>`;
+  <div class="row"><button class="chk" data-act="th" aria-pressed="${!!x.th}">Түнде тұрдым</button></div></div>`;
 }
 setInterval(()=>{document.querySelectorAll('[data-tick]').forEach(e=>{const s=Math.floor((Date.now()-+e.dataset.tick)/1000);e.textContent=Math.floor(s/60)+':'+pad(s%60)})},1000);
 $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,x=day(sel);
