@@ -140,7 +140,6 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
     <div class="card">
       <h2>Айлардың басталуы</h2>
       <div id="starts"></div>
-      <p class="mut" style="margin:8px 0 0">Диянет күнтізбесі бойынша. ҚМДБ күнтізбесінде бір күн айырмашылық болуы мүмкін. Түн айтылған күннің кешінде басталады.</p>
     </div>
     <div class="card">
       <h2>Нормативтер</h2>
@@ -244,8 +243,8 @@ const API=(window.API_URL||'').trim();
 const START='2026-12-10',END='2027-03-08';
 const MONTHS=[
  {name:'Ережеп',from:'2026-12-10',to:'2027-01-08',q:10,b:15,z:100,s:100,fa:1,th:1,col:'#c58bd0'},
- {name:'Шағбан',from:'2027-01-09',to:'2027-02-07',q:20,b:20,z:100,s:100,fa:2,th:2,col:'#f5b33c'},
- {name:'Рамазан',from:'2027-02-08',to:'2027-03-08',q:40,b:20,z:100,s:100,fa:7,th:3,col:'#58d0a8'}];
+ {name:'Шағбан',from:'2027-01-09',to:'2027-02-07',q:20,b:20,z:200,s:200,fa:2,th:2,col:'#f5b33c'},
+ {name:'Рамазан',from:'2027-02-08',to:'2027-03-08',q:40,b:20,z:300,s:300,fa:7,th:3,col:'#58d0a8'}];
 const NIGHTS=[
  {d:'2026-12-10',t:'Рағайып түні',s:'бейсенбіден жұмаға қараған түн'},
  {d:'2027-01-04',t:'Миғраж түні',s:'дүйсенбіден сейсенбіге қараған түн'},
@@ -254,7 +253,7 @@ const NIGHTS=[
 const STARTS=[
  {d:'2026-12-10',t:'Ережеп айы, үш айдың басы'},
  {d:'2027-01-09',t:'Шағбан айы'},
- {d:'2027-02-08',t:'Рамазан, алғашқы ораза',s:'алдыңғы кеште алғашқы тарауих'},
+ {d:'2027-02-08',t:'Рамазан, алғашқы ораза'},
  {d:'2027-03-09',t:'Ораза айт'}];
 const phaseOf=k=>MONTHS.find(m=>k>=m.from&&k<=m.to)||(k<START?MONTHS[0]:MONTHS[2]);
 const weekStart=k=>{const w=(parse(k).getDay()+6)%7;return addDays(k,-w)};
@@ -294,8 +293,8 @@ function drawPath(){const W=ps.clientWidth,H=ps.clientHeight;if(!W)return;const 
  const ti=diff(START,today);if(ti>=0&&ti<n){const x=x0+(ti+.5)*step;h+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#fff" stroke-width="2.5"/>`}
  ps.innerHTML=h}
 const pathRO=new ResizeObserver(drawPath);pathRO.observe(ps);
-function evRow(e,cls){const dd=diff(today,e.d),d=parse(e.d);const w=dd>1?dd+' күннен кейін':dd===1?'ертең':dd===0?'бүгін':'өтті';
- return `<div class="ev ${cls} ${dd<0?'past':''}"><div class="dt">${d.getDate()} ${MON[d.getMonth()].slice(0,3)}<small>${WD[d.getDay()]}</small></div><div><b>${e.t}</b><div class="mut">${e.s?e.s+' · ':''}${w}</div></div></div>`}
+function evRow(e,cls){const dd=diff(today,e.d),d=parse(e.d);
+ return `<div class="ev ${cls} ${dd<0?'past':''}"><div class="dt">${d.getDate()} ${MON[d.getMonth()].slice(0,3)}<small>${WD[d.getDay()]}</small></div><div><b>${e.t}</b>${e.s?`<div class="mut">${e.s}</div>`:''}</div></div>`}
 function renderHome(){
  const m=phaseOf(today);
  if(today<START){$('phase').textContent='Жарысқа '+diff(today,START)+' күн қалды';$('heroTitle').textContent='Үш ай жарысы'}
