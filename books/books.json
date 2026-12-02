@@ -1,4 +1,4 @@
 [
-  {"id":"mangi-mugjiza","title":"Мәңгі мұғжиза","file":"mangi-mugjiza.json","type":"json"},
-  {"id":"kemeldik-kilti","title":"Кемелдік кілті","file":"kemeldik-kilti.json","type":"json"}
+  {"id":"mangi-mugjiza-pdf","title":"Мәңгі мұғжиза","file":"mangi-mugjiza.pdf","type":"pdf"},
+  {"id":"kemeldik-kilti-pdf","title":"Кемелдік кілті","file":"kemeldik-kilti.pdf","type":"pdf"}
 ]
