@@ -86,6 +86,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lb li:first-child{border-top:0}
 .lb .rk{font-weight:800;color:var(--mut);text-align:center}
 .lb li.me{background:color-mix(in srgb,var(--sun) 16%,transparent);border-radius:12px}
+.lb li.r1,.lb li.r2,.lb li.r3{border:0;border-radius:14px;margin:6px 0;padding:12px 8px}
+.lb li.r1{background:linear-gradient(135deg,#f7d774,#e0a526);color:#3a2600}
+.lb li.r2{background:linear-gradient(135deg,#eef0f3,#b9c0ca);color:#1f2630}
+.lb li.r3{background:linear-gradient(135deg,#f0c19a,#c07a45);color:#3a1d06}
+.lb li.r1 .rk,.lb li.r2 .rk,.lb li.r3 .rk{color:inherit;background:rgba(255,255,255,.55);border-radius:50%;width:30px;height:30px;line-height:30px}
+.lb li.r1 .pc,.lb li.r2 .pc,.lb li.r3 .pc,.lb li.r1 small,.lb li.r2 small,.lb li.r3 small{color:inherit;opacity:.8}
+.lb li.r1 .nm{font-size:18px}
+.lb li.r1+li.r2,.lb li.r2+li.r3,.lb li.r3+li{border-top:0}
+.lb li.me.r1,.lb li.me.r2,.lb li.me.r3{outline:3px solid var(--plum);outline-offset:-3px}
 .lb .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb .pc{font-size:13px;color:var(--mut)}
 .lb .pt{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
@@ -390,7 +399,7 @@ async function loadBoard(){if(!API){board={players:acc?[{id:acc.id,nick:acc.nick
  renderRating()}
 function renderRating(){const L=(board&&board.players)||[];
  $('lbEmpty').classList.toggle('hidden',L.length>0);
- $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div><div class="pc">Құран ${+p.qp||0}%${p.book?' · '+esc(String(p.book).slice(0,28))+' '+(+p.bp||0)+'%':''}</div></div><span class="pt">${+p.pts||0}<small>${+p.st||0} күн</small></span></li>`).join('');
+ $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&(+p.pts||0)>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div><div class="pc">Құран ${+p.qp||0}%${p.book?' · '+esc(String(p.book).slice(0,28))+' '+(+p.bp||0)+'%':''}</div></div><span class="pt">${+p.pts||0}<small>${+p.st||0} күн</small></span></li>`).join('');
  const T=board&&board.total;
  $('grp').innerHTML=T?`<tr><td>Құран оқыдық</td><td class="n">${Math.round(T.q/60)} сағат</td></tr><tr><td>Кітап оқыдық</td><td class="n">${Math.round(T.b/60)} сағат</td></tr><tr><td>Зікір</td><td class="n">${T.z}</td></tr><tr><td>Салауат</td><td class="n">${T.s}</td></tr>`:'<tr><td class="mut">Ортақ деректер қосылғанда көрінеді.</td></tr>'}
 
