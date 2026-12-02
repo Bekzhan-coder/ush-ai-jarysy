@@ -101,6 +101,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lb .pt small{display:block;font-weight:400;color:var(--mut);font-size:13px;white-space:nowrap}
 .note{background:color-mix(in srgb,var(--sun) 18%,var(--card));border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
 .err{color:var(--warn);font-size:14px;min-height:1.2em;margin:6px 0 0}
+.seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:14px;margin-top:8px}
+.seg4 button{border:0;background:transparent;padding:0 4px;font-size:15px}
+.seg4 button[aria-pressed=true]{background:var(--card);font-weight:700}
 .hidden{display:none!important}
 .timer{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--plum) 12%,var(--card));border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .timer b{font-variant-numeric:tabular-nums;font-size:20px}
@@ -193,7 +196,8 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
   <!-- ============ RATING ============ -->
   <section id="v-rating" class="hidden">
     <h1>Рейтинг</h1>
-    <div class="card"><ol class="lb" id="lb"></ol><p class="mut" id="lbEmpty">Әзірге ешкім тіркелмеген.</p></div>
+    <div class="seg4" role="group" aria-label="Кезең" id="lbTabs"><button data-t="-1" aria-pressed="true">Жалпы</button><button data-t="0" aria-pressed="false">Ережеп</button><button data-t="1" aria-pressed="false">Шағбан</button><button data-t="2" aria-pressed="false">Рамазан</button></div>
+    <div class="card"><p class="mut hidden" id="lbMonth" style="margin-top:0"></p><ol class="lb" id="lb"></ol><p class="mut" id="lbEmpty">Әзірге ешкім тіркелмеген.</p></div>
     <div class="card">
       <h2>Бәріміз бірге</h2>
       <table><tbody id="grp"></tbody></table>
@@ -270,10 +274,10 @@ const qmOf=x=>Math.floor(((x.qs||0)+(x.qt||0))/60);
 const bmOf=x=>Math.floor(((x.bs||0)+(x.bt||0))/60);
 function dayPts(k,x){if(!x)return 0;const m=phaseOf(k),q=qmOf(x),b=bmOf(x),z=x.z||0,s=x.s||0;
  return q+Math.floor(b/2)+Math.floor(z/33)+Math.floor(s/33)+(x.fa?15:0)+(x.th?10:0)+(q>=m.q?5:0)+(b>=m.b?5:0)+(z>=m.z?5:0)+(s>=m.s?5:0)}
-function score(d,today){let pts=0;const W={};
- for(const k in d){if(k<START||k>END||k>today)continue;const x=d[k];pts+=dayPts(k,x);const w=weekStart(k);W[w]=W[w]||{fa:0,th:0,m:phaseOf(k)};W[w].fa+=x.fa?1:0;W[w].th+=x.th?1:0}
- for(const w in W){if(W[w].fa>=W[w].m.fa)pts+=10;if(W[w].th>=W[w].m.th)pts+=10}
- let st=0,k=today;const ok=k=>d[k]&&qmOf(d[k])>=phaseOf(k).q;if(!ok(k))k=addDays(k,-1);while(k>=START&&ok(k)){st++;k=addDays(k,-1)}return{pts,st}}
+function score(d,today){let pts=0;const mp=[0,0,0],W={};
+ for(const k in d){if(k<START||k>END||k>today)continue;const x=d[k],m=phaseOf(k),mi=MONTHS.indexOf(m),p=dayPts(k,x);pts+=p;mp[mi]+=p;const w=mi+':'+weekStart(k);W[w]=W[w]||{fa:0,th:0,m,mi};W[w].fa+=x.fa?1:0;W[w].th+=x.th?1:0}
+ for(const w in W){const o=W[w],p=(o.fa>=o.m.fa?10:0)+(o.th>=o.m.th?10:0);pts+=p;mp[o.mi]+=p}
+ let st=0,k=today;const ok=k=>d[k]&&qmOf(d[k])>=phaseOf(k).q;if(!ok(k))k=addDays(k,-1);while(k>=START&&ok(k)){st++;k=addDays(k,-1)}return{pts,st,mp}}
 
 /* ---------- state ---------- */
 let today=key(new Date()),sel=today;
@@ -397,9 +401,14 @@ async function loadBoard(){if(!API){board={players:acc?[{id:acc.id,nick:acc.nick
  if(Date.now()-boardAt<20000&&board){renderRating();return}
  try{const r=await fetch(API+(API.includes('?')?'&':'?')+'a=board');const j=await r.json();if(j.ok){board=j;boardAt=Date.now()}}catch(e){$('lbEmpty').textContent='Рейтинг жүктелмеді. Интернетті тексер.';$('lbEmpty').classList.remove('hidden')}
  renderRating()}
-function renderRating(){const L=(board&&board.players)||[];
+let lbT=-1;
+$('lbTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbT=+b.dataset.t;$('lbTabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRating()});
+function renderRating(){const val=p=>lbT<0?(+p.pts||0):(+((p.mp||[])[lbT])||0);
+ const L=((board&&board.players)||[]).map(p=>({...p,v:val(p)})).sort((a,b)=>b.v-a.v||(+b.st||0)-(+a.st||0));
+ const mo=lbT>=0?MONTHS[lbT]:null;$('lbMonth').classList.toggle('hidden',!mo);
+ if(mo)$('lbMonth').textContent=mo.name+' айының ұпайы'+(today<mo.from?': ай әлі басталған жоқ.':today>mo.to?': ай аяқталды, нәтиже түпкілікті.':', ай жалғасып жатыр.');
  $('lbEmpty').classList.toggle('hidden',L.length>0);
- $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&(+p.pts||0)>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div><div class="pc">Құран ${+p.qp||0}%${p.book?' · '+esc(String(p.book).slice(0,28))+' '+(+p.bp||0)+'%':''}</div></div><span class="pt">${+p.pts||0}<small>${+p.st||0} күн</small></span></li>`).join('');
+ $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&p.v>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div><div class="pc">Құран ${+p.qp||0}%${p.book?' · '+esc(String(p.book).slice(0,28))+' '+(+p.bp||0)+'%':''}</div></div><span class="pt">${p.v}<small>${+p.st||0} күн</small></span></li>`).join('');
  const T=board&&board.total;
  $('grp').innerHTML=T?`<tr><td>Құран оқыдық</td><td class="n">${Math.round(T.q/60)} сағат</td></tr><tr><td>Кітап оқыдық</td><td class="n">${Math.round(T.b/60)} сағат</td></tr><tr><td>Зікір</td><td class="n">${T.z}</td></tr><tr><td>Салауат</td><td class="n">${T.s}</td></tr>`:'<tr><td class="mut">Ортақ деректер қосылғанда көрінеді.</td></tr>'}
 

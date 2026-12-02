@@ -34,21 +34,22 @@ function weekStart_(k) { var p = k.split('-'); var d = new Date(Date.UTC(+p[0], 
 function qm_(x) { return Math.floor(((+x.qs || 0) + (+x.qt || 0)) / 60); }
 function bm_(x) { return Math.floor(((+x.bs || 0) + (+x.bt || 0)) / 60); }
 function score_(d, today) {
-  var pts = 0, weeks = {};
+  var pts = 0, mp = [0, 0, 0], weeks = {};
   Object.keys(d).forEach(function (k) {
     if (k < START || k > END || k > today) return;
-    var x = d[k] || {}, m = phase_(k), q = qm_(x), b = bm_(x), z = +x.z || 0, s = +x.s || 0;
-    pts += q + Math.floor(b / 2) + Math.floor(z / 33) + Math.floor(s / 33) + (x.fa ? 15 : 0) + (x.th ? 10 : 0);
-    pts += (q >= m.q ? 5 : 0) + (b >= m.b ? 5 : 0) + (z >= m.z ? 5 : 0) + (s >= m.s ? 5 : 0);
-    var w = weekStart_(k); weeks[w] = weeks[w] || {fa: 0, th: 0, m: m};
+    var x = d[k] || {}, m = phase_(k), mi = MONTHS.indexOf(m), q = qm_(x), b = bm_(x), z = +x.z || 0, s = +x.s || 0;
+    var p = q + Math.floor(b / 2) + Math.floor(z / 33) + Math.floor(s / 33) + (x.fa ? 15 : 0) + (x.th ? 10 : 0);
+    p += (q >= m.q ? 5 : 0) + (b >= m.b ? 5 : 0) + (z >= m.z ? 5 : 0) + (s >= m.s ? 5 : 0);
+    pts += p; mp[mi] += p;
+    var w = mi + ':' + weekStart_(k); weeks[w] = weeks[w] || {fa: 0, th: 0, m: m, mi: mi};
     weeks[w].fa += x.fa ? 1 : 0; weeks[w].th += x.th ? 1 : 0;
   });
-  Object.keys(weeks).forEach(function (w) { var o = weeks[w]; if (o.fa >= o.m.fa) pts += 10; if (o.th >= o.m.th) pts += 10; });
+  Object.keys(weeks).forEach(function (w) { var o = weeks[w], p = (o.fa >= o.m.fa ? 10 : 0) + (o.th >= o.m.th ? 10 : 0); pts += p; mp[o.mi] += p; });
   var st = 0, k = today;
   var ok = function (k) { return d[k] && qm_(d[k]) >= phase_(k).q; };
   if (!ok(k)) k = addDays_(k, -1);
   while (k >= START && ok(k)) { st++; k = addDays_(k, -1); }
-  return {pts: pts, st: st};
+  return {pts: pts, st: st, mp: mp};
 }
 function clean_(data) {
   var d = {}, src = (data && data.d) || {};
@@ -127,7 +128,7 @@ function board_() {
     try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
     var d = data.d || {}, sc = score_(d, t);
     Object.keys(d).forEach(function (k) { if (k < START || k > END) return; tq += qm_(d[k]); tb += bm_(d[k]); tz += +d[k].z || 0; ts += +d[k].s || 0; });
-    list.push({id: row[0], nick: row[1], pts: sc.pts, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
+    list.push({id: row[0], nick: row[1], pts: sc.pts, mp: sc.mp, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
   }
   list.sort(function (a, b) { return b.pts - a.pts || b.st - a.st; });
   return {ok: true, today: t, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
