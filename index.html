@@ -104,6 +104,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:14px;margin-top:8px}
 .seg4 button{border:0;background:transparent;padding:0 4px;font-size:15px}
 .seg4 button[aria-pressed=true]{background:var(--card);font-weight:700}
+.seg3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px}.seg3 button{min-height:44px}
 .quizc{background:linear-gradient(150deg,color-mix(in srgb,var(--sun) 22%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--sun) 40%,var(--line))}
 .quizc .row{margin-top:10px}
 #quiz{position:fixed;inset:0;background:var(--bg);z-index:11;display:flex;flex-direction:column}
@@ -181,6 +182,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
       <form id="regForm" autocomplete="off">
         <label class="f" for="rNick">Никнейм</label><input id="rNick" maxlength="24" required>
         <label class="f" for="rPin">PIN (4 сан)</label><input id="rPin" inputmode="numeric" pattern="\d{4}" maxlength="4" required>
+        <div id="rGrpWrap"><label class="f">Тобың</label><div class="seg4 seg3" role="group" aria-label="Топ" id="rGrp"><button type="button" data-g="1" aria-pressed="false">1-топ</button><button type="button" data-g="2" aria-pressed="false">2-топ</button><button type="button" data-g="3" aria-pressed="false">3-топ</button></div></div>
         <p class="err" id="regErr"></p>
         <div class="row"><button class="pri" id="regBtn">Тіркелу</button></div>
       </form>
@@ -214,6 +216,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
   <!-- ============ RATING ============ -->
   <section id="v-rating" class="hidden">
     <h1>Рейтинг</h1>
+    <p class="mut hidden" id="lbGrp" style="margin:4px 0 0"></p>
     <div class="seg4" role="group" aria-label="Кезең" id="lbTabs"><button data-t="-1" aria-pressed="true">Жалпы</button><button data-t="0" aria-pressed="false">Ережеп</button><button data-t="1" aria-pressed="false">Шағбан</button><button data-t="2" aria-pressed="false">Рамазан</button></div>
     <div class="card"><p class="mut hidden" id="lbMonth" style="margin-top:0"></p><ol class="lb" id="lb"></ol><p class="mut" id="lbEmpty">Әзірге ешкім тіркелмеген.</p></div>
     <div class="card">
@@ -347,20 +350,23 @@ function renderHome(){
  $('starts').innerHTML=STARTS.map(e=>evRow(e,'plain')).join('');
  const R=[['Құран, мин/күн','q'],['Кітап, мин/күн','b'],['Зікір, рет/күн','z'],['Салауат, рет/күн','s'],['Ораза, апта сайын','fa'],['Тәһажжуд, апта сайын','th']];
  $('norms').innerHTML=R.map(([n,f])=>`<tr><td>${n}</td>${MONTHS.map(m=>`<td class="n">${f==='fa'&&m.fa===7?'күн сайын':m[f]}</td>`).join('')}</tr>`).join('');
- $('regCard').classList.toggle('hidden',!!acc);if(!API)$('regErr').textContent='Деректер қоры қосылмаған: тіркелу тек осы телефонда сақталады.';$('meCard').classList.toggle('hidden',!acc);if(acc)$('meNick').textContent=acc.nick;
+ $('regCard').classList.toggle('hidden',!!acc);if(!API)$('regErr').textContent='Деректер қоры қосылмаған: тіркелу тек осы телефонда сақталады.';$('meCard').classList.toggle('hidden',!acc);if(acc)$('meNick').textContent=acc.nick+(acc.grp?' ('+acc.grp+'-топ)':'');
  drawPath()}
 let loginMode=false;
-$('regSwap').onclick=()=>{loginMode=!loginMode;$('regTitle').textContent=loginMode?'Кіру':'Тіркелу';$('regBtn').textContent=loginMode?'Кіру':'Тіркелу';
+let regGrp=0;
+$('rGrp').onclick=e=>{const b=e.target.closest('button');if(!b)return;regGrp=+b.dataset.g;$('rGrp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('regSwap').onclick=()=>{loginMode=!loginMode;$('rGrpWrap').classList.toggle('hidden',loginMode);$('regTitle').textContent=loginMode?'Кіру':'Тіркелу';$('regBtn').textContent=loginMode?'Кіру':'Тіркелу';
  $('regSwap').textContent=loginMode?'Жаңа тіркелу':'Бұрын тіркелгенмін, кіру';$('regHint').textContent=loginMode?'Тіркелген никнейм мен PIN-ді жаз.':'Никнейм мен 4 таңбалы PIN ойлап тап. PIN басқа телефоннан кіру үшін керек.';$('regErr').textContent=''};
-const ERR={nick_short:'Никнейм тым қысқа.',pin:'PIN 4 саннан тұруы керек.',nick_taken:'Бұл никнейм бос емес, басқасын таңда.',pin_wrong:'PIN қате.',not_found:'Мұндай никнейм табылмады.'};
+const ERR={nick_short:'Никнейм тым қысқа.',pin:'PIN 4 саннан тұруы керек.',nick_taken:'Бұл никнейм бос емес, басқасын таңда.',pin_wrong:'PIN қате.',not_found:'Мұндай никнейм табылмады.',grp:'Тобыңды таңда.'};
 $('regForm').addEventListener('submit',async e=>{e.preventDefault();const nick=$('rNick').value.trim().replace(/\s+/g,' '),pin=$('rPin').value.trim();
  if(nick.length<2){$('regErr').textContent=ERR.nick_short;return}if(!/^\d{4}$/.test(pin)){$('regErr').textContent=ERR.pin;return}
+ if(!loginMode&&API&&!regGrp){$('regErr').textContent=ERR.grp;return}
  $('regBtn').disabled=true;$('regErr').textContent='';
  try{if(!API){acc={id:'local',nick,token:''};}
-  else{const r=await api({a:loginMode?'login':'register',nick,pin});if(!r.ok){$('regErr').textContent=ERR[r.err]||'Қате шықты, қайта көр.';$('regBtn').disabled=false;return}
-   acc={id:r.id,nick:r.nick,token:r.token};
+  else{const r=await api({a:loginMode?'login':'register',nick,pin,grp:regGrp});if(!r.ok){$('regErr').textContent=ERR[r.err]||'Қате шықты, қайта көр.';$('regBtn').disabled=false;return}
+   acc={id:r.id,nick:r.nick,token:r.token,grp:r.grp||0};
    if(loginMode&&r.data&&r.data.d){mergeIn(r.data)}else if(Object.keys(data.d).length)touch(500)}
-  LS.set('rr2-acc',acc);location.hash='today'}
+  LS.set('rr2-acc',acc);location.hash='today';if(!acc.grp)setTimeout(checkGroup,300)}
  catch(err){$('regErr').textContent='Байланыс жоқ. Интернетті тексер.'}
  $('regBtn').disabled=false});
 $('logout').onclick=()=>ask('Шығасың ба? Деректерің сақталған, никнейм мен PIN арқылы қайта кіре аласың.',[['Шығу',()=>{flush();acc=null;LS.del('rr2-acc');data={d:{},m:{books:{}}};LS.set('rr2-data',data);renderHome()}],['Қалу',null]]);
@@ -463,13 +469,18 @@ function renderQz(res){const L='ABCD';
 
 /* ---------- rating ---------- */
 let board=null,boardAt=0;
+function gotGroup(j){if(j.grp&&acc&&acc.grp!==j.grp){acc.grp=j.grp;LS.set('rr2-acc',acc);renderHome()}if(j.need==='grp')pickGroup()}
+function pickGroup(){ask('<b>Қай топтасың?</b><br>Топты бір рет таңдайсың. Рейтингте тек өз тобыңдағылар көрінеді.',[1,2,3].map(g=>[g+'-топ',async()=>{
+ try{const r=await api({a:'setgroup',token:acc.token,grp:g});if(r.ok){acc.grp=r.grp;LS.set('rr2-acc',acc);boardAt=0;renderHome();if(location.hash==='#rating')loadBoard()}}catch(e){}}]))}
+async function checkGroup(){if(!acc||!API||!acc.token)return;try{const j=await api({a:'board',token:acc.token});if(j.ok){gotGroup(j);board=j;boardAt=Date.now()}}catch(e){}}
 async function loadBoard(){if(!API){board={players:acc?[{id:acc.id,nick:acc.nick,...score(data.d,today),qp:Math.round((data.m.qpage||0)/604*100),book:curBook()?.title||'',bp:bookPct(curBook())}]:[],total:null};renderRating();return}
  if(Date.now()-boardAt<20000&&board){renderRating();return}
- try{const r=await fetch(API+(API.includes('?')?'&':'?')+'a=board');const j=await r.json();if(j.ok){board=j;boardAt=Date.now()}}catch(e){$('lbEmpty').textContent='Рейтинг жүктелмеді. Интернетті тексер.';$('lbEmpty').classList.remove('hidden')}
+ if(!acc){board={players:[],total:null};renderRating();$('lbEmpty').textContent='Рейтингті көру үшін тіркел.';return}
+ try{const j=await api({a:'board',token:acc.token});if(j.ok){gotGroup(j);board=j;boardAt=Date.now()}}catch(e){$('lbEmpty').textContent='Рейтинг жүктелмеді. Интернетті тексер.';$('lbEmpty').classList.remove('hidden')}
  renderRating()}
 let lbT=-1;
 $('lbTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbT=+b.dataset.t;$('lbTabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRating()});
-function renderRating(){const val=p=>lbT<0?(+p.pts||0):(+((p.mp||[])[lbT])||0);
+function renderRating(){$('lbGrp').classList.toggle('hidden',!(acc&&acc.grp));if(acc&&acc.grp)$('lbGrp').textContent=acc.grp+'-топтың рейтингі';const val=p=>lbT<0?(+p.pts||0):(+((p.mp||[])[lbT])||0);
  const L=((board&&board.players)||[]).map(p=>({...p,v:val(p)})).sort((a,b)=>b.v-a.v||(+b.st||0)-(+a.st||0));
  const mo=lbT>=0?MONTHS[lbT]:null;$('lbMonth').classList.toggle('hidden',!mo);
  if(mo)$('lbMonth').textContent=mo.name+' айының ұпайы'+(today<mo.from?': ай әлі басталған жоқ.':today>mo.to?': ай аяқталды, нәтиже түпкілікті.':', ай жалғасып жатыр.');
@@ -555,6 +566,7 @@ async function openBook(b){if(!b)return;$('normsCard').insertAdjacentHTML('after
 /* ---------- start ---------- */
 fetch('books/books.json').then(r=>r.json()).then(j=>{BOOKS=Array.isArray(j)?j:[];if(!location.hash.slice(1)||location.hash==='#today')route()}).catch(()=>{});
 route();
+if(acc&&API&&!acc.grp)setTimeout(checkGroup,800);
 }
 </script>
 </body>

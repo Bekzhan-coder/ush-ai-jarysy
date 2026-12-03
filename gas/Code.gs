@@ -4,7 +4,8 @@
  * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) ретінде жарияла.
  */
 var TZ = 'Asia/Almaty';
-var HEAD = ['id', 'nick', 'pin', 'token', 'created', 'updated', 'pts', 'streak', 'quran_pct', 'book', 'book_pct', 'data'];
+var HEAD = ['id', 'nick', 'pin', 'token', 'created', 'updated', 'pts', 'streak', 'quran_pct', 'book', 'book_pct', 'data', 'grp'];
+var GRP_COL = 13; // M бағаны: топ нөмірі (1, 2 немесе 3). Адамды басқа топқа ауыстыру үшін осы ұяшықты өзгерт.
 var START = '2026-12-10', END = '2027-03-08';
 var MONTHS = [
   {from: '2026-12-10', to: '2027-01-08', q: 15, b: 20, z: 100, s: 100, fa: 1, th: 1},
@@ -16,8 +17,10 @@ function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var s = ss.getSheetByName('players');
   if (!s) { s = ss.insertSheet('players'); s.appendRow(HEAD); s.setFrozenRows(1); }
+  if (s.getRange(1, GRP_COL).getValue() !== 'grp') s.getRange(1, GRP_COL).setValue('grp');
   return s;
 }
+function grpOf_(v) { var g = parseInt(v, 10); return g >= 1 && g <= 3 ? g : 0; }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 function hash_(pin, id) {
@@ -67,7 +70,7 @@ function clean_(data) {
 /* ---------- API ---------- */
 function doGet(e) {
   var a = (e && e.parameter && e.parameter.a) || 'board';
-  if (a === 'board') return out_(board_());
+  if (a === 'board') return out_({ok: true, players: [], total: null, need: 'token'});
   return out_({ok: false, err: 'unknown'});
 }
 function doPost(e) {
@@ -79,7 +82,8 @@ function doPost(e) {
     if (b.a === 'register') return out_(register_(b));
     if (b.a === 'login') return out_(login_(b));
     if (b.a === 'save') return out_(save_(b));
-    if (b.a === 'board') return out_(board_());
+    if (b.a === 'board') return out_(board_(b));
+    if (b.a === 'setgroup') return out_(setgroup_(b));
     if (b.a === 'quiz') return out_(quiz_(b));
     if (b.a === 'answer') return out_(answer_(b));
     return out_({ok: false, err: 'unknown'});
@@ -89,12 +93,13 @@ function register_(b) {
   var nick = normNick_(b.nick), pin = String(b.pin || '');
   if (nick.length < 2) return {ok: false, err: 'nick_short'};
   if (!/^\d{4}$/.test(pin)) return {ok: false, err: 'pin'};
+  var grp = grpOf_(b.grp); if (!grp) return {ok: false, err: 'grp'};
   var r = rows_();
   for (var i = 1; i < r.v.length; i++) if (String(r.v[i][1]).toLowerCase() === nick.toLowerCase()) return {ok: false, err: 'nick_taken'};
   var id = Utilities.getUuid().slice(0, 8), token = Utilities.getUuid();
   var now = new Date();
-  r.s.appendRow([id, nick, hash_(pin, id), token, now, now, 0, 0, 0, '', 0, JSON.stringify({d: {}, m: {}})]);
-  return {ok: true, id: id, nick: nick, token: token, data: {d: {}, m: {}}};
+  r.s.appendRow([id, nick, hash_(pin, id), token, now, now, 0, 0, 0, '', 0, JSON.stringify({d: {}, m: {}}), grp]);
+  return {ok: true, id: id, nick: nick, token: token, grp: grp, data: {d: {}, m: {}}};
 }
 function login_(b) {
   var nick = normNick_(b.nick), pin = String(b.pin || '');
@@ -107,7 +112,7 @@ function login_(b) {
     if (!row[2]) { r.s.getRange(i + 1, 3).setValue(hash_(pin, row[0])); }
     else if (hash_(pin, row[0]) !== row[2]) return {ok: false, err: 'pin_wrong'};
     var data = {}; try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
-    return {ok: true, id: row[0], nick: row[1], token: row[3], data: data};
+    return {ok: true, id: row[0], nick: row[1], token: row[3], grp: grpOf_(row[12]), data: data};
   }
   return {ok: false, err: 'not_found'};
 }
@@ -186,11 +191,28 @@ function quizPts_() {
   });
   return m;
 }
-function board_() {
-  var r = rows_(), t = today_(), list = [], tq = 0, tb = 0, tz = 0, ts = 0;
+function setgroup_(b) {
+  var g = grpOf_(b.grp); if (!g) return {ok: false, err: 'grp'};
+  var r = rows_();
+  for (var i = 1; i < r.v.length; i++) {
+    if (!b.token || r.v[i][3] !== b.token) continue;
+    var cur = grpOf_(r.v[i][12]); if (cur) return {ok: true, grp: cur};
+    r.s.getRange(i + 1, GRP_COL).setValue(g);
+    return {ok: true, grp: g};
+  }
+  return {ok: false, err: 'token'};
+}
+// Рейтингті тек өз тобындағылар көреді.
+function board_(b) {
+  var r = rows_(), t = today_(), list = [], tq = 0, tb = 0, tz = 0, ts = 0, me = null;
+  for (var i = 1; i < r.v.length; i++) if (b && b.token && r.v[i][3] === b.token) me = r.v[i];
+  if (!me) return {ok: true, players: [], total: null, need: 'token'};
+  var g = grpOf_(me[12]);
+  if (!g) return {ok: true, players: [], total: null, need: 'grp'};
   var QP = quizPts_();
   for (var i = 1; i < r.v.length; i++) {
     var row = r.v[i], data = {};
+    if (grpOf_(row[12]) !== g) continue;
     try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
     var d = data.d || {}, sc = score_(d, t);
     Object.keys(d).forEach(function (k) { if (k < START || k > END) return; tq += qm_(d[k]); tb += bm_(d[k]); tz += +d[k].z || 0; ts += +d[k].s || 0; });
@@ -198,5 +220,5 @@ function board_() {
     list.push({id: row[0], nick: row[1], pts: sc.pts, mp: sc.mp, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
   }
   list.sort(function (a, b) { return b.pts - a.pts || b.st - a.st; });
-  return {ok: true, today: t, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
+  return {ok: true, today: t, grp: g, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
 }
