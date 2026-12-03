@@ -443,11 +443,12 @@ async function startQuiz(){if(!acc||!API){ask('Квиз тапсыру үшін 
  qzShow('<p class="mut">Квиз жүктеліп жатыр…</p>');
  try{const r=await api({a:'quiz',token:acc.token});
   if(!r.ok||!r.open){qzShow('<p>Квиз қазір жабық. Ол жұма күні 06:00–21:00 аралығында ашылады.</p>');return}
-  if(r.done){LS.set('rr2-qz-'+r.date,r.done);qzShow(`<p>Сен бұл квизді тапсырып қойдың: <b>${r.done.correct}/10</b>, +${r.done.pts} ұпай.</p>`);return}
+  if(r.done){LS.set('rr2-qz-'+r.date,r.done);qzShow(qzHead(r.date)+`<p>Сен бұл квизді тапсырып қойдың: <b>${r.done.correct}/10</b>, +${r.done.pts} ұпай.</p>`);return}
   QZ={date:r.date,qs:r.questions,ans:r.questions.map(()=>-1)};renderQz()}
  catch(e){qzShow('<p>Байланыс жоқ. Интернетті тексеріп, қайта көр.</p>')}}
+function qzHead(d){const i=QUIZZES.findIndex(z=>z.d===d);return i<0?'':`<div class="qq" style="text-align:center"><b>${i+1}-квиз</b><div class="sub" style="margin:4px 0 0">${rangeTxt(QUIZZES[i].from,QUIZZES[i].to)}</div></div>`}
 function renderQz(res){const L='ABCD';
- let h=res?`<div class="qq" style="text-align:center"><div class="big">${res.correct}/${res.total}</div><p style="margin:8px 0 0">+${res.pts} ұпай рейтингке қосылды${res.correct===res.total?'. Мәшаллаһ, бәрі дұрыс!':''}</p></div>`:'<p class="mut">Әр сұраққа бір жауап таңда. Бір-ақ рет жіберуге болады.</p>';
+ let h=qzHead(QZ.date)+(res?`<div class="qq" style="text-align:center"><div class="big">${res.correct}/${res.total}</div><p style="margin:8px 0 0">+${res.pts} ұпай рейтингке қосылды${res.correct===res.total?'. Мәшаллаһ, бәрі дұрыс!':''}</p></div>`:'<p class="mut">Әр сұраққа бір жауап таңда. Бір-ақ рет жіберуге болады.</p>');
  h+=QZ.qs.map((q,i)=>`<div class="qq"><p>${i+1}. ${esc(q.q)}</p>${q.o.map((o,j)=>{let c='';if(res){if(j===res.key[i])c='ok';else if(j===QZ.ans[i])c='bad'}
   return `<button data-q="${i}" data-o="${j}" class="${c}" aria-pressed="${QZ.ans[i]===j}" ${res?'disabled':''}>${L[j]}) ${esc(o)}</button>`}).join('')}</div>`).join('');
  if(!res)h+=`<p class="err" id="qzErr"></p><div class="row"><button class="pri" id="qzSend" style="flex:1">Жауаптарды жіберу</button></div>`;
