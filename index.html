@@ -104,6 +104,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:14px;margin-top:8px}
 .seg4 button{border:0;background:transparent;padding:0 4px;font-size:15px}
 .seg4 button[aria-pressed=true]{background:var(--card);font-weight:700}
+.quizc{background:linear-gradient(150deg,color-mix(in srgb,var(--sun) 22%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--sun) 40%,var(--line))}
+.quizc .row{margin-top:10px}
+#quiz{position:fixed;inset:0;background:var(--bg);z-index:11;display:flex;flex-direction:column}
+#quiz .qh{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line)}
+#quiz .qh .ttl{font-weight:700}
+#qzBody{flex:1;overflow-y:auto;padding:16px;max-width:640px;width:100%;margin:0 auto}
+.qq{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.qq p{margin:0 0 10px;font-weight:600}
+.qq button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;min-height:44px;line-height:1.35}
+.qq button[aria-pressed=true]{background:var(--plum);color:var(--onplum);border-color:transparent}
+.qq button:disabled{opacity:1}
+.qq button.ok{background:var(--mint);color:#fff;border-color:transparent}
+.qq button.bad{background:var(--warn);color:#fff;border-color:transparent}
+.big{font-size:44px;font-weight:800;line-height:1}
 .hidden{display:none!important}
 .timer{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--plum) 12%,var(--card));border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .timer b{font-variant-numeric:tabular-nums;font-size:20px}
@@ -192,6 +206,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
       <div><b id="sToday">0</b><span>осы күнгі</span></div>
       <div><b id="sStreak">0</b><span>күн қатарынан</span></div>
     </div>
+    <div class="card quizc" id="quizCard"></div>
     <div class="card" id="normsCard"></div>
     <p class="mut" id="syncNote"></p>
   </section>
@@ -216,6 +231,8 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
         <tr><td>Тәһажжуд</td><td class="n">10</td></tr>
         <tr><td>Күндік норматив орындалса (әрқайсысы)</td><td class="n">+5</td></tr>
         <tr><td>Апталық ораза не тәһажжуд нормативі</td><td class="n">+10</td></tr>
+        <tr><td>Жұмадағы квиз: әр дұрыс жауап</td><td class="n">1</td></tr>
+        <tr><td>Квиздің 10 сұрағы да дұрыс болса</td><td class="n">+3</td></tr>
       </tbody></table>
       <p class="mut">Ұпай тек жарыс күндерінде (10.12.2026 – 08.03.2027) саналады. Серия: Құран нормативін қатарынан орындаған күндер. Апта дүйсенбіден басталады.</p>
       <p class="mut">Ниетті түзету: бұл жарыс бір-бірімізді жақсылыққа ынталандыру үшін. Ұпай Алла алдындағы сауаптың өлшемі емес.</p>
@@ -229,6 +246,10 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
   <a href="#rating" data-v="rating"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 20V11M12 20V4M18 20v-6"/></svg>Рейтинг</a>
 </nav>
 
+<div id="quiz" class="hidden" role="dialog" aria-label="Квиз">
+  <header class="qh"><button id="qzClose">Жабу</button><span class="ttl">Апталық квиз</span></header>
+  <div id="qzBody"></div>
+</div>
 <div id="reader" class="hidden" role="dialog" aria-label="Оқу">
   <header><button id="rClose">Жабу</button><span class="ttl" id="rTitle"></span><button id="rMinus" aria-label="Әріпті кішірейту" style="padding:0 10px;flex:none">A−</button><button id="rPlus" aria-label="Әріпті үлкейту" style="padding:0 10px;flex:none;font-weight:700">A+</button><span class="live" id="rLive">0:00</span></header>
   <div class="qnav hidden" id="qnav"><select id="qJuz" aria-label="Пара"></select><select id="qSur" aria-label="Сүре"></select><button id="qLeg" style="min-height:38px;flex:none;padding:0 10px">Түс</button></div>
@@ -239,7 +260,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
 
 <dialog id="dlg"><div id="dlgBody"></div><div class="row" style="margin-top:14px" id="dlgBtns"></div></dialog>
 
-<script src="config.js?v=8"></script>
+<script src="config.js?v=9"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -271,7 +292,12 @@ const STARTS=[
  {d:'2027-01-09',t:'Шағбан айы'},
  {d:'2027-02-08',t:'Рамазан, алғашқы ораза'},
  {d:'2027-03-09',t:'Ораза айт'}];
+const TOTALP=728,BOOKA=480;
+const planW=d=>{let w=0;for(let i=0;i<Math.max(0,Math.min(89,d));i++)w+=phaseOf(addDays(START,i)).b;return w};const planEnd=d=>Math.round(TOTALP*planW(d)/planW(89));
+const pLab=p=>p<=BOOKA?['Мәңгі мұғжиза',p]:['Кемелдік кілті',p-BOOKA];
+function rangeTxt(a,b){const A=pLab(a),B=pLab(b);return A[0]===B[0]?`«${A[0]}», ${A[1]}–${B[1]} бет`:`«${A[0]}» ${A[1]}-беттен «${B[0]}» ${B[1]}-бетке дейін`}
 const phaseOf=k=>MONTHS.find(m=>k>=m.from&&k<=m.to)||(k<START?MONTHS[0]:MONTHS[2]);
+const QUIZZES=['2026-12-18','2027-01-01','2027-01-08','2027-01-15','2027-01-22','2027-01-29','2027-02-05','2027-02-12','2027-02-19','2027-02-26','2027-03-05'].concat(['2026-12-25']).sort().map((d,i,a)=>{const dn=diff(START,d);const pd=i?diff(START,a[i-1]):0;return{d,from:planEnd(pd)+1,to:planEnd(dn)}});
 const weekStart=k=>{const w=(parse(k).getDay()+6)%7;return addDays(k,-w)};
 const qmOf=x=>Math.floor(((x.qs||0)+(x.qt||0))/60);
 const bmOf=x=>Math.floor(((x.bs||0)+(x.bt||0))/60);
@@ -353,7 +379,18 @@ function curBook(){for(const b of BOOKS){const p=data.m.books[b.id];if(!p||p[0]+
 function bookPct(b){const p=b&&data.m.books[b.id];return p?Math.min(100,Math.round((p[0]+1)/p[1]*100)):0}
 function timerHtml(kind){const t=LS.get('rr2-timer',null);if(!t||t.kind!==kind)return '';const s=Math.floor((Date.now()-t.at)/1000);
  return `<div class="timer"><span class="grow">Таймер жүріп тұр<br><b data-tick="${t.at}">${Math.floor(s/60)}:${pad(s%60)}</b></span><button class="pri" data-act="stop">Тоқтату</button></div>`}
-function renderToday(){
+function planLine(){const dn=diff(START,today)+1;if(dn<1)return `<div class="sub">Оқу жоспары 10 желтоқсаннан басталады: Ережепте күніне шамамен 7 бет, Шағбанда 8, Рамазанда 10 бет.</div>`;if(dn>89)return '';
+ return `<div class="sub"><b>Бүгінгі жоспар:</b> ${rangeTxt(planEnd(dn-1)+1,planEnd(dn))}</div>`}
+const fmtD=k=>{const d=parse(k);return d.getDate()+' '+MON[d.getMonth()]};
+function quizOpenLocal(){const n=new Date();return n.getDay()===5&&n.getHours()>=6&&n.getHours()<21}
+function renderQuizCard(){const q=QUIZZES.find(z=>z.d>=today);const c=$('quizCard');
+ if(!q){c.classList.add('hidden');return}c.classList.remove('hidden');
+ const isToday=q.d===today,open=isToday&&quizOpenLocal(),done=LS.get('rr2-qz-'+q.d,null);
+ c.innerHTML=`<div class="nh"><h3>Апталық квиз</h3><span class="v">${isToday?'бүгін':fmtD(q.d)+', жұма'}</span></div>
+ <div class="sub" style="margin:6px 0 0">${rangeTxt(q.from,q.to)} бойынша 10 сұрақ. Жұма күні 06:00–21:00 аралығында ғана ашық, бір-ақ рет тапсырылады. Әр дұрыс жауап 1 ұпай, бәрі дұрыс болса +3.</div>
+ ${done?`<div class="row"><b>Нәтижең: ${done.correct}/10, +${done.pts} ұпай</b></div>`:open?`<div class="row"><button class="pri" id="qzStart">Квизді бастау</button></div>`:isToday?`<div class="row mut">${new Date().getHours()<6?'Квиз сағат 06:00-де ашылады.':'Бүгінгі квиз жабылды.'}</div>`:''}`;
+ const b=$('qzStart');if(b)b.onclick=startQuiz}
+function renderToday(){renderQuizCard();
  const x=day(sel),m=phaseOf(sel),t=score(data.d,today);
  $('sPts').textContent=t.pts;$('sToday').textContent=dayPts(sel,data.d[sel]);$('sStreak').textContent=t.st;
  $('needReg').classList.toggle('hidden',!!acc);
@@ -368,7 +405,7 @@ function renderToday(){
   <div class="row"><button class="pri" data-act="qread">Сайтта оқу</button><button data-act="qtimer" ${tcur?'disabled':''}>Таймер</button></div>
   <div class="sub" style="margin:8px 0 0">Таймер: мұсхафтан не <a href="https://quran.kz" target="_blank" rel="noopener">Quran.kz</a> сайтынан оқығанда қос.</div></div>`+
  `<div class="norm"><div class="nh"><h3>Кітап</h3><span class="v">${b} / ${m.b} мин</span></div>${bar(b,m.b)}
-  <div class="sub">${bk?esc(bk.title)+': '+bookPct(bk)+'% оқылды':'Бекітілген кітаптар жақында қосылады'}</div>${timerHtml('b')}
+  <div class="sub">${bk?esc(bk.title)+': '+bookPct(bk)+'% оқылды':'Бекітілген кітаптар жақында қосылады'}</div>${planLine()}${timerHtml('b')}
   <div class="row"><button class="pri" data-act="bread" ${bk?'':'disabled'}>Сайтта оқу</button><button data-act="btimer" ${tcur?'disabled':''}>Таймер</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Зікір</h3><span class="v">${x.z||0} / ${m.z}</span></div>${bar(x.z||0,m.z)}
   <button class="tasbih" data-act="z"><span class="ar">سُبْحَانَ اللّٰهِ وَالْحَمْدُ لِلّٰهِ وَلَا إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ</span>Субханаллаһи уәл-хамдулилләһи уә лә иләһә иллаллаһу уаллаһу әкбар<b>${x.z||0}</b></button></div>`+
@@ -397,6 +434,30 @@ function stopTimer(){const t=LS.get('rr2-timer',null);if(!t)return;let s=Math.fl
    LS.del('rr2-timer');touch(500);renderToday()}],['Қоспау',()=>{LS.del('rr2-timer');renderToday()}]])}
 $('dToday').onclick=()=>{sel=today;$('dToday').setAttribute('aria-pressed','true');$('dYest').setAttribute('aria-pressed','false');renderToday()};
 $('dYest').onclick=()=>{sel=addDays(today,-1);$('dYest').setAttribute('aria-pressed','true');$('dToday').setAttribute('aria-pressed','false');renderToday()};
+
+/* ---------- quiz ---------- */
+let QZ=null;
+function qzShow(h){$('qzBody').innerHTML=h;$('quiz').classList.remove('hidden');document.body.style.overflow='hidden';$('qzBody').scrollTop=0}
+$('qzClose').onclick=()=>{$('quiz').classList.add('hidden');document.body.style.overflow='';renderToday()};
+async function startQuiz(){if(!acc||!API){ask('Квиз тапсыру үшін алдымен тіркел.',[['Жарайды',null]]);return}
+ qzShow('<p class="mut">Квиз жүктеліп жатыр…</p>');
+ try{const r=await api({a:'quiz',token:acc.token});
+  if(!r.ok||!r.open){qzShow('<p>Квиз қазір жабық. Ол жұма күні 06:00–21:00 аралығында ашылады.</p>');return}
+  if(r.done){LS.set('rr2-qz-'+r.date,r.done);qzShow(`<p>Сен бұл квизді тапсырып қойдың: <b>${r.done.correct}/10</b>, +${r.done.pts} ұпай.</p>`);return}
+  QZ={date:r.date,qs:r.questions,ans:r.questions.map(()=>-1)};renderQz()}
+ catch(e){qzShow('<p>Байланыс жоқ. Интернетті тексеріп, қайта көр.</p>')}}
+function renderQz(res){const L='ABCD';
+ let h=res?`<div class="qq" style="text-align:center"><div class="big">${res.correct}/${res.total}</div><p style="margin:8px 0 0">+${res.pts} ұпай рейтингке қосылды${res.correct===res.total?'. Мәшаллаһ, бәрі дұрыс!':''}</p></div>`:'<p class="mut">Әр сұраққа бір жауап таңда. Бір-ақ рет жіберуге болады.</p>';
+ h+=QZ.qs.map((q,i)=>`<div class="qq"><p>${i+1}. ${esc(q.q)}</p>${q.o.map((o,j)=>{let c='';if(res){if(j===res.key[i])c='ok';else if(j===QZ.ans[i])c='bad'}
+  return `<button data-q="${i}" data-o="${j}" class="${c}" aria-pressed="${QZ.ans[i]===j}" ${res?'disabled':''}>${L[j]}) ${esc(o)}</button>`}).join('')}</div>`).join('');
+ if(!res)h+=`<p class="err" id="qzErr"></p><div class="row"><button class="pri" id="qzSend" style="flex:1">Жауаптарды жіберу</button></div>`;
+ qzShow(h);
+ if(!res){$('qzBody').onclick=e=>{const b=e.target.closest('button[data-q]');if(!b)return;QZ.ans[+b.dataset.q]=+b.dataset.o;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  $('qzSend').onclick=async()=>{if(QZ.ans.includes(-1)){$('qzErr').textContent='Барлық сұраққа жауап бер.';return}$('qzSend').disabled=true;
+   try{const r=await api({a:'answer',token:acc.token,date:QZ.date,answers:QZ.ans});
+    if(!r.ok){$('qzErr').textContent=r.err==='done'?'Бұл квизді тапсырып қойғансың.':r.err==='closed'?'Квиз жабылып қалды.':'Қате шықты.';$('qzSend').disabled=false;return}
+    LS.set('rr2-qz-'+QZ.date,{correct:r.correct,pts:r.pts});boardAt=0;$('qzBody').onclick=null;renderQz(r)}
+   catch(e){$('qzErr').textContent='Байланыс жоқ, қайта жіберіп көр.';$('qzSend').disabled=false}}}}
 
 /* ---------- rating ---------- */
 let board=null,boardAt=0;

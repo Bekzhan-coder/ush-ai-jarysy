@@ -80,6 +80,8 @@ function doPost(e) {
     if (b.a === 'login') return out_(login_(b));
     if (b.a === 'save') return out_(save_(b));
     if (b.a === 'board') return out_(board_());
+    if (b.a === 'quiz') return out_(quiz_(b));
+    if (b.a === 'answer') return out_(answer_(b));
     return out_({ok: false, err: 'unknown'});
   } finally { lock.releaseLock(); }
 }
@@ -121,13 +123,76 @@ function save_(b) {
   }
   return {ok: false, err: 'token'};
 }
+
+/* ---------- апталық квиз ---------- */
+// "quiz" парағы: date | n | question | A | B | C | D | correct (A/B/C/D)
+// "quiz_results" парағы автоматты түрде құрылады.
+var QUIZ_TZS = ['Asia/Almaty', 'Asia/Qatar'];
+function fmtDate_(v) { return (v instanceof Date) ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v).replace(/^'/, '').trim(); }
+function openQuizDate_() {
+  var now = new Date();
+  for (var i = 0; i < QUIZ_TZS.length; i++) {
+    var dow = Utilities.formatDate(now, QUIZ_TZS[i], 'u'), h = +Utilities.formatDate(now, QUIZ_TZS[i], 'H');
+    if (dow === '5' && h >= 6 && h < 21) return Utilities.formatDate(now, QUIZ_TZS[i], 'yyyy-MM-dd');
+  }
+  return '';
+}
+function quizRows_(date) {
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('quiz');
+  if (!s) return [];
+  return s.getDataRange().getValues().slice(1).filter(function (r) { return fmtDate_(r[0]) === date && r[2]; })
+    .sort(function (a, b) { return a[1] - b[1]; });
+}
+function results_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), s = ss.getSheetByName('quiz_results');
+  if (!s) { s = ss.insertSheet('quiz_results'); s.appendRow(['id', 'nick', 'date', 'correct', 'pts', 'time', 'answers']); }
+  return s;
+}
+function player_(token) {
+  var r = rows_();
+  for (var i = 1; i < r.v.length; i++) if (token && r.v[i][3] === token) return {id: r.v[i][0], nick: r.v[i][1]};
+  return null;
+}
+function quiz_(b) {
+  var date = openQuizDate_();
+  if (!date) return {ok: true, open: false};
+  var rows = quizRows_(date);
+  if (!rows.length) return {ok: true, open: false, none: true};
+  var p = player_(b.token), done = null;
+  if (p) results_().getDataRange().getValues().slice(1).forEach(function (r) { if (r[0] === p.id && fmtDate_(r[2]) === date) done = {correct: +r[3], pts: +r[4]}; });
+  return {ok: true, open: true, date: date, done: done,
+    questions: rows.map(function (r) { return {q: String(r[2]), o: [r[3], r[4], r[5], r[6]].map(String)}; })};
+}
+function answer_(b) {
+  var p = player_(b.token); if (!p) return {ok: false, err: 'token'};
+  var date = openQuizDate_(); if (!date || date !== b.date) return {ok: false, err: 'closed'};
+  var rows = quizRows_(date); if (!rows.length) return {ok: false, err: 'closed'};
+  var rs = results_(), prev = rs.getDataRange().getValues().slice(1);
+  for (var i = 0; i < prev.length; i++) if (prev[i][0] === p.id && fmtDate_(prev[i][2]) === date) return {ok: false, err: 'done'};
+  var ans = (b.answers || []).slice(0, rows.length), correct = 0, key = [];
+  rows.forEach(function (r, i) { var k = 'ABCD'.indexOf(String(r[7]).trim().toUpperCase()); key.push(k); if (+ans[i] === k) correct++; });
+  var pts = correct + (correct === rows.length ? 3 : 0);
+  rs.appendRow([p.id, p.nick, "'" + date, correct, pts, new Date(), JSON.stringify(ans)]);
+  return {ok: true, correct: correct, total: rows.length, pts: pts, key: key};
+}
+function quizPts_() {
+  var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('quiz_results'), m = {};
+  if (!s) return m;
+  s.getDataRange().getValues().slice(1).forEach(function (r) {
+    var id = r[0], d = fmtDate_(r[2]), mi = MONTHS.indexOf(phase_(d));
+    m[id] = m[id] || {pts: 0, mp: [0, 0, 0]}; m[id].pts += +r[4] || 0; m[id].mp[mi] += +r[4] || 0;
+  });
+  return m;
+}
 function board_() {
   var r = rows_(), t = today_(), list = [], tq = 0, tb = 0, tz = 0, ts = 0;
+  var QP = quizPts_();
   for (var i = 1; i < r.v.length; i++) {
     var row = r.v[i], data = {};
     try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
     var d = data.d || {}, sc = score_(d, t);
     Object.keys(d).forEach(function (k) { if (k < START || k > END) return; tq += qm_(d[k]); tb += bm_(d[k]); tz += +d[k].z || 0; ts += +d[k].s || 0; });
+    var qz = QP[row[0]]; if (qz) { sc.pts += qz.pts; for (var j = 0; j < 3; j++) sc.mp[j] += qz.mp[j]; }
     list.push({id: row[0], nick: row[1], pts: sc.pts, mp: sc.mp, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
   }
   list.sort(function (a, b) { return b.pts - a.pts || b.st - a.st; });
