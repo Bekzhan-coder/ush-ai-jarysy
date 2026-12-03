@@ -129,8 +129,10 @@ function save_(b) {
 // "quiz_results" парағы автоматты түрде құрылады.
 var QUIZ_TZS = ['Asia/Almaty', 'Asia/Qatar'];
 function fmtDate_(v) { return (v instanceof Date) ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v).replace(/^'/, '').trim(); }
+var QUIZ_TEST = ['2026-12-03']; // сынақ күндері: кез келген уақытта ашық
 function openQuizDate_() {
   var now = new Date();
+  var td = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'); if (QUIZ_TEST.indexOf(td) >= 0) return td;
   for (var i = 0; i < QUIZ_TZS.length; i++) {
     var dow = Utilities.formatDate(now, QUIZ_TZS[i], 'u'), h = +Utilities.formatDate(now, QUIZ_TZS[i], 'H');
     if (dow === '5' && h >= 6 && h < 21) return Utilities.formatDate(now, QUIZ_TZS[i], 'yyyy-MM-dd');
