@@ -383,7 +383,8 @@ function planLine(){const dn=diff(START,today)+1;if(dn<1)return `<div class="sub
  return `<div class="sub"><b>Бүгінгі жоспар:</b> ${rangeTxt(planEnd(dn-1)+1,planEnd(dn))}</div>`}
 const fmtD=k=>{const d=parse(k);return d.getDate()+' '+MON[d.getMonth()]};
 function quizOpenLocal(){const n=new Date();return n.getDay()===5&&n.getHours()>=6&&n.getHours()<21}
-function renderQuizCard(){const q=QUIZZES.find(z=>z.d>=today);const c=$('quizCard');
+function renderQuizCard(){const c=$('quizCard');let q=QUIZZES.find(z=>z.d>=today);
+ if(location.hash==='#qtest'&&quizOpenLocal())q={d:today,from:1,to:3};
  if(!q){c.classList.add('hidden');return}c.classList.remove('hidden');
  const isToday=q.d===today,open=isToday&&quizOpenLocal(),done=LS.get('rr2-qz-'+q.d,null);
  c.innerHTML=`<div class="nh"><h3>Апталық квиз</h3><span class="v">${isToday?'бүгін':fmtD(q.d)+', жұма'}</span></div>
