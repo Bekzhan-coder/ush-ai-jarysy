@@ -217,6 +217,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
   <section id="v-rating" class="hidden">
     <h1>Рейтинг</h1>
     <p class="mut hidden" id="lbGrp" style="margin:4px 0 0"></p>
+    <div class="seg4 seg3 hidden" role="group" aria-label="Топ" id="lbAdm"><button data-g="1" aria-pressed="true">1-топ</button><button data-g="2" aria-pressed="false">2-топ</button><button data-g="3" aria-pressed="false">3-топ</button></div>
     <div class="seg4" role="group" aria-label="Кезең" id="lbTabs"><button data-t="-1" aria-pressed="true">Жалпы</button><button data-t="0" aria-pressed="false">Ережеп</button><button data-t="1" aria-pressed="false">Шағбан</button><button data-t="2" aria-pressed="false">Рамазан</button></div>
     <div class="card"><p class="mut hidden" id="lbMonth" style="margin-top:0"></p><ol class="lb" id="lb"></ol><p class="mut" id="lbEmpty">Әзірге ешкім тіркелмеген.</p></div>
     <div class="card">
@@ -324,7 +325,7 @@ async function api(body){const r=await fetch(API,{method:'POST',body:JSON.string
 let saving=false,dirty=false,due=0,tm=null;
 function touch(delay=2000){dirty=true;LS.set('rr2-data',data);const t=Date.now()+delay;if(tm&&due<=t)return;clearTimeout(tm);due=t;tm=setTimeout(flush,delay)}
 async function flush(){tm=null;if(!dirty||saving)return;if(!API||!acc){dirty=false;return}
- saving=true;dirty=false;try{const r=await api({a:'save',token:acc.token,data});if(r.ok){$('syncNote').textContent='Сақталды '+new Date().toLocaleTimeString('kk',{hour:'2-digit',minute:'2-digit'})}else if(r.err==='token'){$('syncNote').textContent='Қайта кіру керек.'}}
+ saving=true;dirty=false;try{const r=await api({a:'save',token:acc.token,data});if(r.ok){$('syncNote').textContent='Сақталды '+new Date().toLocaleTimeString('kk',{hour:'2-digit',minute:'2-digit'})}else if(r.err==='token'){lostAcc()}}
  catch(e){dirty=true;$('syncNote').textContent='Интернет жоқ сияқты, кейін сақталады.'}
  saving=false;if(dirty)touch(15000)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dirty){clearTimeout(tm);flush()}});
@@ -469,7 +470,9 @@ function renderQz(res){const L='ABCD';
 
 /* ---------- rating ---------- */
 let board=null,boardAt=0;
-function gotGroup(j){if(j.grp&&acc&&acc.grp!==j.grp){acc.grp=j.grp;LS.set('rr2-acc',acc);renderHome()}if(j.need==='grp')pickGroup()}
+function lostAcc(){if(!acc)return;acc=null;LS.del('rr2-acc');renderHome();ask('Аккаунтың табылмады. Қайта тіркел: деректерің осы телефонда сақталған, тіркелген соң бәрі жүктеледі.',[['Жарайды',()=>{location.hash='home'}]])}
+let admG=0;$('lbAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;admG=+b.dataset.g;$('lbAdm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRating()});
+function gotGroup(j){if(j.need==='token'){lostAcc();return}if(j.grp&&acc&&acc.grp!==j.grp){acc.grp=j.grp;LS.set('rr2-acc',acc);renderHome()}if(j.need==='grp')pickGroup()}
 function pickGroup(){ask('<b>Қай топтасың?</b><br>Топты бір рет таңдайсың. Рейтингте тек өз тобыңдағылар көрінеді.',[1,2,3].map(g=>[g+'-топ',async()=>{
  try{const r=await api({a:'setgroup',token:acc.token,grp:g});if(r.ok){acc.grp=r.grp;LS.set('rr2-acc',acc);boardAt=0;renderHome();if(location.hash==='#rating')loadBoard()}}catch(e){}}]))}
 async function checkGroup(){if(!acc||!API||!acc.token)return;try{const j=await api({a:'board',token:acc.token});if(j.ok){gotGroup(j);board=j;boardAt=Date.now()}}catch(e){}}
@@ -480,8 +483,9 @@ async function loadBoard(){if(!API){board={players:acc?[{id:acc.id,nick:acc.nick
  renderRating()}
 let lbT=-1;
 $('lbTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbT=+b.dataset.t;$('lbTabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRating()});
-function renderRating(){$('lbGrp').classList.toggle('hidden',!(acc&&acc.grp));if(acc&&acc.grp)$('lbGrp').textContent=acc.grp+'-топтың рейтингі';const val=p=>lbT<0?(+p.pts||0):(+((p.mp||[])[lbT])||0);
- const L=((board&&board.players)||[]).map(p=>({...p,v:val(p)})).sort((a,b)=>b.v-a.v||(+b.st||0)-(+a.st||0));
+function renderRating(){const adm=!!(board&&board.admin);if(adm&&!admG){admG=acc.grp||1;$('lbAdm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.g===admG))}
+ $('lbAdm').classList.toggle('hidden',!adm);const G=adm?admG:(acc&&acc.grp);$('lbGrp').classList.toggle('hidden',!G);if(G)$('lbGrp').textContent=G+'-топтың рейтингі'+(adm?' (сен бәрін көресің)':'');const val=p=>lbT<0?(+p.pts||0):(+((p.mp||[])[lbT])||0);
+ const L=((board&&board.players)||[]).filter(p=>!adm||p.grp===admG).map(p=>({...p,v:val(p)})).sort((a,b)=>b.v-a.v||(+b.st||0)-(+a.st||0));
  const mo=lbT>=0?MONTHS[lbT]:null;$('lbMonth').classList.toggle('hidden',!mo);
  if(mo)$('lbMonth').textContent=mo.name+' айының ұпайы'+(today<mo.from?': ай әлі басталған жоқ.':today>mo.to?': ай аяқталды, нәтиже түпкілікті.':', ай жалғасып жатыр.');
  $('lbEmpty').classList.toggle('hidden',L.length>0);

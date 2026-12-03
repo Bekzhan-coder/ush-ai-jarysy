@@ -4,7 +4,8 @@
  * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) ретінде жарияла.
  */
 var TZ = 'Asia/Almaty';
-var HEAD = ['id', 'nick', 'pin', 'token', 'created', 'updated', 'pts', 'streak', 'quran_pct', 'book', 'book_pct', 'data', 'grp'];
+var HEAD = ['id', 'nick', 'pin', 'token', 'created', 'updated', 'pts', 'streak', 'quran_pct', 'book', 'book_pct', 'data', 'grp', 'admin'];
+var ADMIN_COL = 14; // N бағаны: 1 деп жазылса, сол адам сайтта үш топтың рейтингін көреді.
 var GRP_COL = 13; // M бағаны: топ нөмірі (1, 2 немесе 3). Адамды басқа топқа ауыстыру үшін осы ұяшықты өзгерт.
 var START = '2026-12-10', END = '2027-03-08';
 var MONTHS = [
@@ -17,7 +18,7 @@ function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var s = ss.getSheetByName('players');
   if (!s) { s = ss.insertSheet('players'); s.appendRow(HEAD); s.setFrozenRows(1); }
-  if (s.getRange(1, GRP_COL).getValue() !== 'grp') s.getRange(1, GRP_COL).setValue('grp');
+  if (s.getRange(1, GRP_COL).getValue() !== 'grp') s.getRange(1, GRP_COL, 1, 2).setValues([['grp', 'admin']]);
   return s;
 }
 function grpOf_(v) { var g = parseInt(v, 10); return g >= 1 && g <= 3 ? g : 0; }
@@ -207,18 +208,18 @@ function board_(b) {
   var r = rows_(), t = today_(), list = [], tq = 0, tb = 0, tz = 0, ts = 0, me = null;
   for (var i = 1; i < r.v.length; i++) if (b && b.token && r.v[i][3] === b.token) me = r.v[i];
   if (!me) return {ok: true, players: [], total: null, need: 'token'};
-  var g = grpOf_(me[12]);
-  if (!g) return {ok: true, players: [], total: null, need: 'grp'};
+  var g = grpOf_(me[12]), admin = String(me[13]).trim() === '1';
+  if (!g && !admin) return {ok: true, players: [], total: null, need: 'grp'};
   var QP = quizPts_();
   for (var i = 1; i < r.v.length; i++) {
     var row = r.v[i], data = {};
-    if (grpOf_(row[12]) !== g) continue;
+    if (!admin && grpOf_(row[12]) !== g) continue;
     try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
     var d = data.d || {}, sc = score_(d, t);
     Object.keys(d).forEach(function (k) { if (k < START || k > END) return; tq += qm_(d[k]); tb += bm_(d[k]); tz += +d[k].z || 0; ts += +d[k].s || 0; });
     var qz = QP[row[0]]; if (qz) { sc.pts += qz.pts; for (var j = 0; j < 3; j++) sc.mp[j] += qz.mp[j]; }
-    list.push({id: row[0], nick: row[1], pts: sc.pts, mp: sc.mp, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
+    list.push({id: row[0], grp: grpOf_(row[12]), nick: row[1], pts: sc.pts, mp: sc.mp, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
   }
   list.sort(function (a, b) { return b.pts - a.pts || b.st - a.st; });
-  return {ok: true, today: t, grp: g, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
+  return {ok: true, today: t, grp: g, admin: admin, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
 }
