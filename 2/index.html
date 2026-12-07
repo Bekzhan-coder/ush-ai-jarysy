@@ -140,6 +140,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mushaf .sh{display:block;text-align:center;margin:8px 0;padding:4px;border:2px double var(--sun);border-radius:12px;font-size:24px}
 .mushaf .bs{display:block;text-align:center}
 .mushaf .an{color:var(--sun);font-size:.8em;margin:0 3px;white-space:nowrap}
+.mushaf.qx{text-align:right;text-align-last:auto}.qx .ayb{padding:10px 0 12px;border-bottom:1px solid #eee}.qx .ayb:last-child{border-bottom:0}
+.qx .tl,.qx .tr{direction:ltr;text-align:left;font:calc(16px*var(--fz,1))/1.5 "Golos Text",system-ui,sans-serif;margin-top:6px}.qx .tl{color:#7a5a12;font-style:italic}.qx .tr{color:#222}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}.sw input{width:24px;height:24px;accent-color:var(--pri,#5b2163)}.sw.off{color:#999}
 .c1{color:var(--t1)}.c2{color:var(--t2)}.c3{color:var(--t3)}.c4{color:var(--t4)}.c5{color:var(--t5)}.c6{color:var(--t6)}.c7{color:var(--t7)}.c8{color:var(--t8)}.c9{color:var(--t9)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:8px}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:-1px}
@@ -256,7 +259,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
 </div>
 <div id="reader" class="hidden" role="dialog" aria-label="Оқу">
   <header><button id="rClose">Жабу</button><span class="ttl" id="rTitle"></span><button id="rMinus" aria-label="Әріпті кішірейту" style="padding:0 10px;flex:none">A−</button><button id="rPlus" aria-label="Әріпті үлкейту" style="padding:0 10px;flex:none;font-weight:700">A+</button><span class="live" id="rLive">0:00</span></header>
-  <div class="qnav hidden" id="qnav"><select id="qJuz" aria-label="Пара"></select><select id="qSur" aria-label="Сүре"></select><button id="qLeg" style="min-height:38px;flex:none;padding:0 10px">Түс</button></div>
+  <div class="qnav hidden" id="qnav"><select id="qJuz" aria-label="Пара"></select><select id="qSur" aria-label="Сүре"></select><button id="qLeg" style="min-height:38px;flex:none;padding:0 10px">Түс</button><button id="qSet" class="hidden" style="min-height:38px;flex:none;padding:0 10px">Аударма</button></div>
   <div id="rbody"></div>
   <div id="idle" class="hidden">Үзіліс. Оқуды жалғастыру үшін экранды түрт.</div>
   <footer><button id="rPrev">Алдыңғы</button><span class="pnum" id="rPage"></span><button id="rNext" class="pri">Келесі</button></footer>
@@ -524,6 +527,16 @@ addEventListener('keydown',e=>{if(!R)return;if(e.key==='ArrowRight')go(R.kind===
 
 /* ---------- Quran ---------- */
 let Q=null,QM=null,qP=null,SS=[];
+const QX=true; // 2-сайтта true: транскрипция және аударма
+let QXS=LS.get('rr3-qx',{t:0,ru:0}),QT=null,QR=null;
+function loadQX(){const ps=[];if(QX&&QXS.t&&!QT)ps.push(fetch('../quran/translit.json').then(r=>r.json()).then(j=>{QT=j}));if(QX&&QXS.ru&&!QR)ps.push(fetch('../quran/ru.json').then(r=>r.json()).then(j=>{QR=j}));return Promise.all(ps)}
+if(QX)$('qSet').classList.remove('hidden');
+$('qSet').onclick=()=>{ask(`<h2>Аят астында көрсету</h2>
+<label class="sw"><span>Транскрипция (латынша)</span><input type="checkbox" id="xT" ${QXS.t?'checked':''}></label>
+<label class="sw"><span>Орысша аударма</span><input type="checkbox" id="xR" ${QXS.ru?'checked':''}></label>
+<label class="sw off"><span>Қазақша аударма<br><small>әзірге жоқ</small></span><input type="checkbox" disabled></label>
+<p class="mut" style="font-size:13px">Транскрипция мен аударма: Tanzil.net (транслитерация; Э. Кулиев аудармасы). Тек коммерциялық емес мақсатта.</p>`,[['Дайын',()=>{QXS={t:$('xT').checked?1:0,ru:$('xR').checked?1:0};LS.set('rr3-qx',QXS);
+ const rb=$('rbody');rb.style.opacity=.5;loadQX().then(()=>{if(R&&R.kind==='q')R.show(R.page)}).catch(()=>{}).finally(()=>{rb.style.opacity=''})}]])};
 function loadQ(){return qP||(qP=Promise.all([fetch('../quran/meta.json').then(r=>r.json()),fetch('../quran/tajweed.json').then(r=>r.json())]).then(([m,v])=>{QM=m;Q=v;let c=1;SS=m.s.map(s=>{const a=c;c+=s[2];return a});
  $('qJuz').innerHTML='<option value="">Пара</option>'+m.j.map((_,i)=>`<option value="${i}">${i+1}-пара</option>`).join('');
  $('qSur').innerHTML='<option value="">Сүре</option>'+m.s.map((s,i)=>`<option value="${i}">${i+1}. ${esc(s[1])}</option>`).join('')}))}
@@ -535,10 +548,13 @@ function showQ(p){data.m.qlast=p;if(p>(data.m.qpage||0))data.m.qpage=p;LS.set('r
  for(let g=a;g<b;g++){let s=0;while(s<113&&SS[s+1]<=g)s++;const ay=g-SS[s]+1;
   if(ay===1){h+=`<span class="sh">سُورَةُ ${esc(QM.s[s][0])}</span>`;if(s!==0&&s!==8)h+='<span class="bs">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>'}
   let v=Q[g-1];if(ay===1&&s!==0&&s!==8&&typeof v[0]==='string'&&v[0].startsWith('بِسْمِ'))v=v;
-  h+=seg(v)+`<span class="an">﴿${arNum(ay)}﴾</span> `}
- $('rbody').innerHTML=`<div class="mushaf">${h}</div>`;$('rPage').textContent=`${p}-бет · ${QM.j.filter(x=>x<=a).length}-пара`}
+  const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR));
+  if(ax)h+=`<div class="ayb"><div>${seg(v)}<span class="an">﴿${arNum(ay)}﴾</span></div>${QXS.t&&QT?`<div class="tl">${ay}. ${esc(QT[g-1]||'')}</div>`:''}${QXS.ru&&QR?`<div class="tr">${QXS.t&&QT?'':ay+'. '}${esc(QR[g-1]||'')}</div>`:''}</div>`;
+  else h+=seg(v)+`<span class="an">﴿${arNum(ay)}﴾</span> `}
+ const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR));
+ $('rbody').innerHTML=`<div class="mushaf${ax?' qx':''}">${h}</div>`;$('rPage').textContent=`${p}-бет · ${QM.j.filter(x=>x<=a).length}-пара`}
 function openQ(p){$('normsCard').insertAdjacentHTML('afterbegin','<p class="mut" id="ld">Құран жүктеліп жатыр…</p>');
- loadQ().then(()=>{$('ld')?.remove();openReader({kind:'q',title:'Құран Кәрім',page:p,min:1,max:604,show:showQ})}).catch(()=>{const l=$('ld');if(l)l.textContent='Құран жүктелмеді. Интернетті тексер.'})}
+ loadQ().then(loadQX).then(()=>{$('ld')?.remove();openReader({kind:'q',title:'Құран Кәрім',page:p,min:1,max:604,show:showQ})}).catch(()=>{const l=$('ld');if(l)l.textContent='Құран жүктелмеді. Интернетті тексер.'})}
 $('qJuz').onchange=e=>{if(e.target.value==='')return;R.page=pageOf(QM.j[+e.target.value]);R.show(R.page);$('rbody').scrollTop=0;e.target.value=''};
 $('qSur').onchange=e=>{if(e.target.value==='')return;R.page=pageOf(SS[+e.target.value]);R.show(R.page);$('rbody').scrollTop=0;e.target.value=''};
 $('qLeg').onclick=()=>ask('<h2>Тәжуид түстері</h2><div class="legend"><span class="c7">Ғунна, идғам (ғуннамен)</span><span class="c8">Ихфа</span><span class="c9">Иқлаб</span><span class="c6">Қалқала</span><span class="c2">Табиғи мад (2)</span><span class="c3">Жәиз мад (2-4-6)</span><span class="c4">Уәжіб мад (4-5)</span><span class="c5">Ләзім мад (6)</span><span class="c1">Оқылмайтын әріптер</span></div><p class="mut">Мәтін мен тәжуид белгілері: Quran.com (react-native-quran-tajweed, MIT). Шрифт: Scheherazade New, SIL OFL.</p>',[['Жабу',null]]);
