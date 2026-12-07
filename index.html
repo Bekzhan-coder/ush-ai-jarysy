@@ -141,7 +141,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mushaf .bs{display:block;text-align:center}
 .mushaf .an{color:var(--sun);font-size:.8em;margin:0 3px;white-space:nowrap}
 .mushaf.qx{text-align:right;text-align-last:auto}.qx .ayb{padding:10px 0 12px;border-bottom:1px solid #eee}.qx .ayb:last-child{border-bottom:0}
-.qx .tl,.qx .tr{direction:ltr;text-align:left;font:calc(16px*var(--fz,1))/1.5 "Golos Text",system-ui,sans-serif;margin-top:6px}.qx .tl{color:#7a5a12;font-style:italic}.qx .tr{color:#222}
+.qx .tl,.qx .tr{direction:ltr;text-align:left;font:calc(16px*var(--fz,1))/1.5 "Golos Text",system-ui,sans-serif;margin-top:6px}.qx .tl{color:#7a5a12;font-style:italic}.qx .nt{display:block;color:#777;font-size:.85em;margin-top:6px}.qx .tr{color:#222}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}.sw input{width:24px;height:24px;accent-color:var(--pri,#5b2163)}.sw.off{color:#999}
 .c1{color:var(--t1)}.c2{color:var(--t2)}.c3{color:var(--t3)}.c4{color:var(--t4)}.c5{color:var(--t5)}.c6{color:var(--t6)}.c7{color:var(--t7)}.c8{color:var(--t8)}.c9{color:var(--t9)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:8px}
@@ -536,7 +536,7 @@ $('qSet').onclick=()=>{ask(`<h2>Аят астында көрсету</h2>
 ${QKK?`<label class="sw"><span>Транскрипция (кириллица)</span><input type="checkbox" id="xK" ${QXS.k?'checked':''}></label>`:''}
 <label class="sw"><span>Орысша аударма</span><input type="checkbox" id="xR" ${QXS.ru?'checked':''}></label>
 <label class="sw off"><span>Қазақша аударма<br><small>әзірге жоқ</small></span><input type="checkbox" disabled></label>
-<p class="mut" style="font-size:13px">Кириллица транскрипция: maqsats/Quran-Transliteration- (GitHub). Орысша аударма: Э. Кулиев, Tanzil.net. Тек коммерциялық емес мақсатта.</p>`,[['Дайын',()=>{QXS={k:QKK&&$('xK').checked?1:0,t:0,ru:$('xR').checked?1:0};LS.set('rr2-qx',QXS);
+<p class="mut" style="font-size:13px">Кириллица транскрипция: maqsats/Quran-Transliteration- (GitHub). Орысша аударма: «Аль-Мунтахаб» (әл-Азһар ғалымдары), Tanzil.net. Тек коммерциялық емес мақсатта.</p>`,[['Дайын',()=>{QXS={k:QKK&&$('xK').checked?1:0,t:0,ru:$('xR').checked?1:0};LS.set('rr2-qx',QXS);
  const rb=$('rbody');rb.style.opacity=.5;loadQX().then(()=>{if(R&&R.kind==='q')R.show(R.page)}).catch(()=>{}).finally(()=>{rb.style.opacity=''})}]])};
 function loadQ(){return qP||(qP=Promise.all([fetch('quran/meta.json').then(r=>r.json()),fetch('quran/tajweed.json').then(r=>r.json())]).then(([m,v])=>{QM=m;Q=v;let c=1;SS=m.s.map(s=>{const a=c;c+=s[2];return a});
  $('qJuz').innerHTML='<option value="">Пара</option>'+m.j.map((_,i)=>`<option value="${i}">${i+1}-пара</option>`).join('');
@@ -550,7 +550,7 @@ function showQ(p){data.m.qlast=p;if(p>(data.m.qpage||0))data.m.qpage=p;LS.set('r
   if(ay===1){h+=`<span class="sh">سُورَةُ ${esc(QM.s[s][0])}</span>`;if(s!==0&&s!==8)h+='<span class="bs">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>'}
   let v=Q[g-1];if(ay===1&&s!==0&&s!==8&&typeof v[0]==='string'&&v[0].startsWith('بِسْمِ'))v=v;
   const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR)||(QXS.k&&QK));
-  if(ax)h+=`<div class="ayb"><div>${seg(v)}<span class="an">﴿${arNum(ay)}﴾</span></div>${QXS.k&&QK?`<div class="tl">${ay}. ${esc(QK[g-1]||'')}</div>`:''}${QXS.t&&QT?`<div class="tl">${ay}. ${esc(QT[g-1]||'')}</div>`:''}${QXS.ru&&QR?`<div class="tr">${(QXS.t&&QT)||(QXS.k&&QK)?'':ay+'. '}${esc(QR[g-1]||'')}</div>`:''}</div>`;
+  if(ax)h+=`<div class="ayb"><div>${seg(v)}<span class="an">﴿${arNum(ay)}﴾</span></div>${QXS.k&&QK?`<div class="tl">${ay}. ${esc(QK[g-1]||'')}</div>`:''}${QXS.t&&QT?`<div class="tl">${ay}. ${esc(QT[g-1]||'')}</div>`:''}${QXS.ru&&QR?`<div class="tr">${(QXS.t&&QT)||(QXS.k&&QK)?'':ay+'. '}${esc(QR[g-1]||'').replace(/\[\[([\s\S]*?)\]\]/g,'<span class="nt">$1</span>')}</div>`:''}</div>`;
   else h+=seg(v)+`<span class="an">﴿${arNum(ay)}﴾</span> `}
  const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR)||(QXS.k&&QK));
  $('rbody').innerHTML=`<div class="mushaf${ax?' qx':''}">${h}</div>`;$('rPage').textContent=`${p}-бет · ${QM.j.filter(x=>x<=a).length}-пара`}
