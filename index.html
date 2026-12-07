@@ -529,15 +529,14 @@ addEventListener('keydown',e=>{if(!R)return;if(e.key==='ArrowRight')go(R.kind===
 let Q=null,QM=null,qP=null,SS=[];
 const QX=false; // 2-сайтта true: транскрипция және аударма
 const QKK=true; // қазақша кириллица транскрипция файлы (quran/translit_kk.json) қосылғанда true
-let QXS=LS.get('rr2-qx',{t:0,ru:0,k:0}),QT=null,QR=null,QK=null;
-function loadQX(){const ps=[];if(QX&&QXS.t&&!QT)ps.push(fetch('quran/translit.json').then(r=>r.json()).then(j=>{QT=j}));if(QX&&QKK&&QXS.k&&!QK)ps.push(fetch('quran/translit_kk.json').then(r=>r.json()).then(j=>{QK=j}));if(QX&&QXS.ru&&!QR)ps.push(fetch('quran/ru.json').then(r=>r.json()).then(j=>{QR=j}));return Promise.all(ps)}
+let QXS=LS.get('rr2-qx',{t:0,ru:0,k:0});QXS.t=0;let QT=null,QR=null,QK=null;
+function loadQX(){const ps=[];if(QX&&QKK&&QXS.k&&!QK)ps.push(fetch('quran/translit_kk.json').then(r=>r.json()).then(j=>{QK=j}));if(QX&&QXS.ru&&!QR)ps.push(fetch('quran/ru.json').then(r=>r.json()).then(j=>{QR=j}));return Promise.all(ps)}
 if(QX)$('qSet').classList.remove('hidden');
 $('qSet').onclick=()=>{ask(`<h2>Аят астында көрсету</h2>
 ${QKK?`<label class="sw"><span>Транскрипция (кириллица)</span><input type="checkbox" id="xK" ${QXS.k?'checked':''}></label>`:''}
-<label class="sw"><span>Транскрипция (латынша)</span><input type="checkbox" id="xT" ${QXS.t?'checked':''}></label>
 <label class="sw"><span>Орысша аударма</span><input type="checkbox" id="xR" ${QXS.ru?'checked':''}></label>
 <label class="sw off"><span>Қазақша аударма<br><small>әзірге жоқ</small></span><input type="checkbox" disabled></label>
-<p class="mut" style="font-size:13px">Кириллица транскрипция: maqsats/Quran-Transliteration- (GitHub). Латынша транскрипция мен орысша аударма: Tanzil.net (Э. Кулиев аудармасы). Тек коммерциялық емес мақсатта.</p>`,[['Дайын',()=>{QXS={k:QKK&&$('xK').checked?1:0,t:$('xT').checked?1:0,ru:$('xR').checked?1:0};LS.set('rr2-qx',QXS);
+<p class="mut" style="font-size:13px">Кириллица транскрипция: maqsats/Quran-Transliteration- (GitHub). Орысша аударма: Э. Кулиев, Tanzil.net. Тек коммерциялық емес мақсатта.</p>`,[['Дайын',()=>{QXS={k:QKK&&$('xK').checked?1:0,t:0,ru:$('xR').checked?1:0};LS.set('rr2-qx',QXS);
  const rb=$('rbody');rb.style.opacity=.5;loadQX().then(()=>{if(R&&R.kind==='q')R.show(R.page)}).catch(()=>{}).finally(()=>{rb.style.opacity=''})}]])};
 function loadQ(){return qP||(qP=Promise.all([fetch('quran/meta.json').then(r=>r.json()),fetch('quran/tajweed.json').then(r=>r.json())]).then(([m,v])=>{QM=m;Q=v;let c=1;SS=m.s.map(s=>{const a=c;c+=s[2];return a});
  $('qJuz').innerHTML='<option value="">Пара</option>'+m.j.map((_,i)=>`<option value="${i}">${i+1}-пара</option>`).join('');
