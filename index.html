@@ -527,7 +527,7 @@ addEventListener('keydown',e=>{if(!R)return;if(e.key==='ArrowRight')go(R.kind===
 
 /* ---------- Quran ---------- */
 let Q=null,QM=null,qP=null,SS=[];
-const QX=false; // 2-сайтта true: транскрипция және аударма
+const QX=true; // 2-сайтта true: транскрипция және аударма
 const QKK=true; // қазақша кириллица транскрипция файлы (quran/translit_kk.json) қосылғанда true
 let QXS=LS.get('rr2-qx',{t:0,ru:0,k:0});QXS.t=0;let QT=null,QR=null,QK=null;
 function loadQX(){const ps=[];if(QX&&QKK&&QXS.k&&!QK)ps.push(fetch('quran/translit_kk.json').then(r=>r.json()).then(j=>{QK=j}));if(QX&&QXS.ru&&!QR)ps.push(fetch('quran/ru.json').then(r=>r.json()).then(j=>{QR=j}));return Promise.all(ps)}

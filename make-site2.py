@@ -14,7 +14,7 @@ R2=[("let regGrp=0;","let regGrp=1;"),
     ("+(acc.grp?' ('+acc.grp+'-топ)':'')",""),
     ("const adm=!!(board&&board.admin);","const adm=false;"),
     ("const G=adm?admG:(acc&&acc.grp);","const G=0;"),
-    ("const QX=false;","const QX=true;")]
+    ]
 for a,b in R2:
     assert a in s,a; s=s.replace(a,b)
 s=re.sub(r'config\.js\?v=\d+','config.js?v=1',s)
