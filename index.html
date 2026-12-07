@@ -528,14 +528,16 @@ addEventListener('keydown',e=>{if(!R)return;if(e.key==='ArrowRight')go(R.kind===
 /* ---------- Quran ---------- */
 let Q=null,QM=null,qP=null,SS=[];
 const QX=false; // 2-сайтта true: транскрипция және аударма
-let QXS=LS.get('rr2-qx',{t:0,ru:0}),QT=null,QR=null;
-function loadQX(){const ps=[];if(QX&&QXS.t&&!QT)ps.push(fetch('quran/translit.json').then(r=>r.json()).then(j=>{QT=j}));if(QX&&QXS.ru&&!QR)ps.push(fetch('quran/ru.json').then(r=>r.json()).then(j=>{QR=j}));return Promise.all(ps)}
+const QKK=false; // қазақша кириллица транскрипция файлы (quran/translit_kk.json) қосылғанда true
+let QXS=LS.get('rr2-qx',{t:0,ru:0,k:0}),QT=null,QR=null,QK=null;
+function loadQX(){const ps=[];if(QX&&QXS.t&&!QT)ps.push(fetch('quran/translit.json').then(r=>r.json()).then(j=>{QT=j}));if(QX&&QKK&&QXS.k&&!QK)ps.push(fetch('quran/translit_kk.json').then(r=>r.json()).then(j=>{QK=j}));if(QX&&QXS.ru&&!QR)ps.push(fetch('quran/ru.json').then(r=>r.json()).then(j=>{QR=j}));return Promise.all(ps)}
 if(QX)$('qSet').classList.remove('hidden');
 $('qSet').onclick=()=>{ask(`<h2>Аят астында көрсету</h2>
+${QKK?`<label class="sw"><span>Транскрипция (кириллица)</span><input type="checkbox" id="xK" ${QXS.k?'checked':''}></label>`:''}
 <label class="sw"><span>Транскрипция (латынша)</span><input type="checkbox" id="xT" ${QXS.t?'checked':''}></label>
 <label class="sw"><span>Орысша аударма</span><input type="checkbox" id="xR" ${QXS.ru?'checked':''}></label>
 <label class="sw off"><span>Қазақша аударма<br><small>әзірге жоқ</small></span><input type="checkbox" disabled></label>
-<p class="mut" style="font-size:13px">Транскрипция мен аударма: Tanzil.net (транслитерация; Э. Кулиев аудармасы). Тек коммерциялық емес мақсатта.</p>`,[['Дайын',()=>{QXS={t:$('xT').checked?1:0,ru:$('xR').checked?1:0};LS.set('rr2-qx',QXS);
+<p class="mut" style="font-size:13px">Транскрипция мен аударма: Tanzil.net (транслитерация; Э. Кулиев аудармасы). Тек коммерциялық емес мақсатта.</p>`,[['Дайын',()=>{QXS={k:QKK&&$('xK').checked?1:0,t:$('xT').checked?1:0,ru:$('xR').checked?1:0};LS.set('rr2-qx',QXS);
  const rb=$('rbody');rb.style.opacity=.5;loadQX().then(()=>{if(R&&R.kind==='q')R.show(R.page)}).catch(()=>{}).finally(()=>{rb.style.opacity=''})}]])};
 function loadQ(){return qP||(qP=Promise.all([fetch('quran/meta.json').then(r=>r.json()),fetch('quran/tajweed.json').then(r=>r.json())]).then(([m,v])=>{QM=m;Q=v;let c=1;SS=m.s.map(s=>{const a=c;c+=s[2];return a});
  $('qJuz').innerHTML='<option value="">Пара</option>'+m.j.map((_,i)=>`<option value="${i}">${i+1}-пара</option>`).join('');
@@ -548,10 +550,10 @@ function showQ(p){data.m.qlast=p;if(p>(data.m.qpage||0))data.m.qpage=p;LS.set('r
  for(let g=a;g<b;g++){let s=0;while(s<113&&SS[s+1]<=g)s++;const ay=g-SS[s]+1;
   if(ay===1){h+=`<span class="sh">سُورَةُ ${esc(QM.s[s][0])}</span>`;if(s!==0&&s!==8)h+='<span class="bs">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>'}
   let v=Q[g-1];if(ay===1&&s!==0&&s!==8&&typeof v[0]==='string'&&v[0].startsWith('بِسْمِ'))v=v;
-  const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR));
-  if(ax)h+=`<div class="ayb"><div>${seg(v)}<span class="an">﴿${arNum(ay)}﴾</span></div>${QXS.t&&QT?`<div class="tl">${ay}. ${esc(QT[g-1]||'')}</div>`:''}${QXS.ru&&QR?`<div class="tr">${QXS.t&&QT?'':ay+'. '}${esc(QR[g-1]||'')}</div>`:''}</div>`;
+  const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR)||(QXS.k&&QK));
+  if(ax)h+=`<div class="ayb"><div>${seg(v)}<span class="an">﴿${arNum(ay)}﴾</span></div>${QXS.k&&QK?`<div class="tl">${ay}. ${esc(QK[g-1]||'')}</div>`:''}${QXS.t&&QT?`<div class="tl">${ay}. ${esc(QT[g-1]||'')}</div>`:''}${QXS.ru&&QR?`<div class="tr">${QXS.t&&QT?'':ay+'. '}${esc(QR[g-1]||'')}</div>`:''}</div>`;
   else h+=seg(v)+`<span class="an">﴿${arNum(ay)}﴾</span> `}
- const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR));
+ const ax=QX&&((QXS.t&&QT)||(QXS.ru&&QR)||(QXS.k&&QK));
  $('rbody').innerHTML=`<div class="mushaf${ax?' qx':''}">${h}</div>`;$('rPage').textContent=`${p}-бет · ${QM.j.filter(x=>x<=a).length}-пара`}
 function openQ(p){$('normsCard').insertAdjacentHTML('afterbegin','<p class="mut" id="ld">Құран жүктеліп жатыр…</p>');
  loadQ().then(loadQX).then(()=>{$('ld')?.remove();openReader({kind:'q',title:'Құран Кәрім',page:p,min:1,max:604,show:showQ})}).catch(()=>{const l=$('ld');if(l)l.textContent='Құран жүктелмеді. Интернетті тексер.'})}
