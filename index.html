@@ -74,7 +74,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar i{display:block;height:100%;background:var(--sun);border-radius:99px;transition:width .3s}
 .bar.ok i{background:var(--mint)}
 .sub{font-size:13px;color:var(--mut);margin:-2px 0 8px}
-.tasbih{width:100%;min-height:96px;border-radius:20px;font-size:17px;font-weight:600;background:color-mix(in srgb,var(--mint) 12%,var(--card));border:2px solid var(--mint);touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:8px}
+.norm .tasbih+.row{margin-top:8px}.tasbih{width:100%;min-height:96px;border-radius:20px;font-size:17px;font-weight:600;background:color-mix(in srgb,var(--mint) 12%,var(--card));border:2px solid var(--mint);touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:8px}
 .tasbih b{display:block;font-size:38px;line-height:1.1;font-variant-numeric:tabular-nums}
 .tasbih .ar{display:block;font:22px/1.6 "Scheherazade New",serif;direction:rtl}
 .chk[aria-pressed=true]{background:var(--mint);border-color:transparent;color:#fff;font-weight:600}
@@ -316,7 +316,8 @@ function score(d,today){let pts=0;const mp=[0,0,0],W={};
  let st=0,k=today;const ok=k=>d[k]&&qmOf(d[k])>=phaseOf(k).q;if(!ok(k))k=addDays(k,-1);while(k>=START&&ok(k)){st++;k=addDays(k,-1)}return{pts,st,mp}}
 
 /* ---------- state ---------- */
-let today=key(new Date()),sel=today;
+const OPEN=Date.UTC(2026,11,10,11,20);const nowKey=()=>{const k=key(new Date());return k===START&&Date.now()<OPEN?addDays(START,-1):k};
+let today=nowKey(),sel=today;
 let acc=LS.get('rr2-acc',null); // {id,nick,token}
 if(acc&&API&&!acc.token){acc=null;LS.del('rr2-acc')}
 let data=LS.get('rr2-data',{d:{},m:{books:{}}});data.d=data.d||{};data.m=data.m||{};data.m.books=data.m.books||{};
@@ -347,7 +348,7 @@ function evRow(e,cls){const dd=diff(today,e.d),d=parse(e.d);
  return `<div class="ev ${cls} ${dd<0?'past':''}"><div class="dt">${d.getDate()} ${MON[d.getMonth()].slice(0,3)}<small>${WD[d.getDay()]}</small></div><div><b>${e.t}</b>${e.s?`<div class="mut">${e.s}</div>`:''}</div></div>`}
 function renderHome(){
  const m=phaseOf(today);
- if(today<START){$('phase').textContent='Жарысқа '+diff(today,START)+' күн қалды';$('heroTitle').textContent='Үш ай жарысы'}
+ if(today<START){$('phase').textContent=key(new Date())===START?'Жарыс бүгін ақшамда (16:20) басталады':'Жарысқа '+diff(today,START)+' күн қалды';$('heroTitle').textContent='Үш ай жарысы'}
  else if(today>END){$('phase').textContent='Жарыс аяқталды';$('heroTitle').textContent='Айт мүбәрак болсын'}
  else{$('phase').textContent=m.name+' айының '+(diff(m.from,today)+1)+'-күні';$('heroTitle').textContent=today<MONTHS[2].from?'Рамазанға '+diff(today,MONTHS[2].from)+' күн':'Рамазан мүбәрак'}
  $('nights').innerHTML=NIGHTS.map(e=>evRow(e,'')).join('');
@@ -413,15 +414,15 @@ function renderToday(){renderQuizCard();
  $('normsCard').innerHTML=
  `<div class="norm"><div class="nh"><h3>Құран</h3><span class="v">${q} / ${m.q} мин</span></div>${bar(q,m.q)}
   <div class="sub">Құранның ${Math.round((data.m.qpage||0)/604*100)}%-ы оқылды · ${data.m.qpage||0}/604 бет</div>${timerHtml('q')}
-  <div class="row"><button class="pri" data-act="qread">Сайтта оқу</button><button data-act="qtimer" ${tcur?'disabled':''}>Таймер</button></div>
+  <div class="row"><button class="pri" data-act="qread">Сайтта оқу</button><button data-act="qtimer" ${tcur?'disabled':''}>Таймер</button><button data-act="qman">Қолмен</button></div>
   <div class="sub" style="margin:8px 0 0">Таймер: мұсхафтан не <a href="https://quran.kz" target="_blank" rel="noopener">Quran.kz</a> сайтынан оқығанда қос.</div></div>`+
  `<div class="norm"><div class="nh"><h3>Кітап</h3><span class="v">${b} / ${m.b} мин</span></div>${bar(b,m.b)}
   <div class="sub">${bk?esc(bk.title)+': '+bookPct(bk)+'% оқылды':'Бекітілген кітаптар жақында қосылады'}</div>${planLine()}${timerHtml('b')}
-  <div class="row"><button class="pri" data-act="bread" ${bk?'':'disabled'}>Сайтта оқу</button><button data-act="btimer" ${tcur?'disabled':''}>Таймер</button></div></div>`+
+  <div class="row"><button class="pri" data-act="bread" ${bk?'':'disabled'}>Сайтта оқу</button><button data-act="btimer" ${tcur?'disabled':''}>Таймер</button><button data-act="bman">Қолмен</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Зікір</h3><span class="v">${x.z||0} / ${m.z}</span></div>${bar(x.z||0,m.z)}
-  <button class="tasbih" data-act="z"><span class="ar">سُبْحَانَ اللّٰهِ وَالْحَمْدُ لِلّٰهِ وَلَا إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ</span>Субханаллаһи уәл-хамдулилләһи уә лә иләһә иллаллаһу уаллаһу әкбар<b>${x.z||0}</b></button></div>`+
+  <button class="tasbih" data-act="z"><span class="ar">سُبْحَانَ اللّٰهِ وَالْحَمْدُ لِلّٰهِ وَلَا إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ</span>Субханаллаһи уәл-хамдулилләһи уә лә иләһә иллаллаһу уаллаһу әкбар<b>${x.z||0}</b></button><div class="row"><button data-act="zman">Санын жазу</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Салауат</h3><span class="v">${x.s||0} / ${m.s}</span></div>${bar(x.s||0,m.s)}
-  <button class="tasbih" data-act="s"><span class="ar">اللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَعَلٰى آلِ مُحَمَّدٍ</span>Аллаһумма салли ғалә Мұхаммадин уә ғалә әли Мұхаммад<b>${x.s||0}</b></button></div>`+
+  <button class="tasbih" data-act="s"><span class="ar">اللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَعَلٰى آلِ مُحَمَّدٍ</span>Аллаһумма салли ғалә Мұхаммадин уә ғалә әли Мұхаммад<b>${x.s||0}</b></button><div class="row"><button data-act="sman">Санын жазу</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Ораза</h3><span class="v">аптада ${wfa} / ${m.fa}</span></div>${dots(wfa,m.fa)}
   <div class="row"><button class="chk" data-act="fa" aria-pressed="${!!x.fa}">Бүгін ораза ұстадым</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Тәһажжуд</h3><span class="v">аптада ${wth} / ${m.th}</span></div>${dots(wth,m.th)}
@@ -436,7 +437,13 @@ $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]
  if(a==='qread'){openQ(data.m.qlast||1);return}
  if(a==='bread'){openBook(curBook());return}
  if(a==='qtimer'||a==='btimer'){LS.set('rr2-timer',{kind:a[0],at:Date.now(),day:sel});renderToday();return}
- if(a==='stop'){stopTimer()}});
+ if(a==='stop'){stopTimer()}
+ if(a==='qman'||a==='bman'||a==='zman'||a==='sman')manualAdd(a[0])});
+function manualAdd(kind){const isMin=kind==='q'||kind==='b',nm={q:'Құран',b:'Кітап',z:'Зікір',s:'Салауат'}[kind],mx=isMin?180:2000,k=sel;
+ ask(`<h2>${nm}: қолмен жазу</h2><label class="f" for="mVal">${isMin?'Неше минут оқыдың?':'Неше рет айттың?'}</label><input id="mVal" inputmode="numeric" maxlength="4" placeholder="${isMin?'мысалы, 15':'мысалы, 100'}"><p class="mut">Осыны шынымен орындадың ба? Бұл аманат.</p><p class="err" id="mErr"></p>`,
+  [['Қосу',()=>{const v=parseInt($('mVal').value);if(!(v>0&&v<=mx)){ask(`<p>1-ден ${mx}-ге дейінгі сан жаз.</p>`,[['Жарайды',()=>manualAdd(kind)]]);return}
+   const x=day(k);if(kind==='q')x.qt=(x.qt||0)+v*60;else if(kind==='b')x.bt=(x.bt||0)+v*60;else x[kind]=(x[kind]||0)+v;touch(500);renderToday()}],['Бас тарту',null]]);
+ setTimeout(()=>{const i=$('mVal');i&&i.focus()},50)}
 function stopTimer(){const t=LS.get('rr2-timer',null);if(!t)return;let s=Math.floor((Date.now()-t.at)/1000);const cap=7200;const capped=s>cap;s=Math.min(s,cap);
  const nm=t.kind==='q'?'Құран':'Кітап';
  ask(`<h2>${nm}: ${Math.floor(s/60)} минут</h2><p class="mut">${capped?'Бір таймер ең көбі 2 сағат санайды. ':''}Осы уақыт бойы шынымен оқыдың ба? Бұл аманат.</p>`+
@@ -507,7 +514,7 @@ addEventListener('hashchange',route);
 /* ---------- reader + tracker ---------- */
 const IDLE=180;let R=null,lastAct=Date.now();
 ['pointerdown','touchstart','keydown','wheel','scroll'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
-setInterval(()=>{const nk=key(new Date());if(nk!==today){today=nk;sel=today}
+setInterval(()=>{const nk=nowKey();if(nk!==today){today=nk;sel=today;try{renderHome();renderToday()}catch(e){}}
  if(!R)return;const active=document.visibilityState==='visible'&&Date.now()-lastAct<IDLE*1000;
  $('idle').classList.toggle('hidden',active);$('rLive').classList.toggle('idle',!active);if(!active)return;
  const x=day(today);R.sec++;if(R.kind==='q')x.qs=(x.qs||0)+1;else x.bs=(x.bs||0)+1;if(R.sec%30===0)touch(20000);
