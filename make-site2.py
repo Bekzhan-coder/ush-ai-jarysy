@@ -17,5 +17,5 @@ R2=[("let regGrp=0;","let regGrp=1;"),
     ]
 for a,b in R2:
     assert a in s,a; s=s.replace(a,b)
-s=re.sub(r'config\.js\?v=\d+','config.js?v=1',s)
+s=re.sub(r'config\.js\?v=\d+','config.js?v=2',s)
 open('2/index.html','w').write(s)
