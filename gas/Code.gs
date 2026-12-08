@@ -3,7 +3,7 @@
  * Бұл кодты Google кестесінің Extensions > Apps Script бөліміне қойып,
  * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) ретінде жарияла.
  */
-var TZ = 'Asia/Almaty';
+var TZ = 'Asia/Qatar';
 var HEAD = ['id', 'nick', 'pin', 'token', 'created', 'updated', 'pts', 'streak', 'quran_pct', 'book', 'book_pct', 'data', 'grp', 'admin'];
 var ADMIN_COL = 14; // N бағаны: 1 деп жазылса, сол адам сайтта үш топтың рейтингін көреді.
 var GRP_COL = 13; // M бағаны: топ нөмірі (1, 2 немесе 3). Адамды басқа топқа ауыстыру үшін осы ұяшықты өзгерт.
@@ -133,7 +133,7 @@ function save_(b) {
 /* ---------- апталық квиз ---------- */
 // "quiz" парағы: date | n | question | A | B | C | D | correct (A/B/C/D)
 // "quiz_results" парағы автоматты түрде құрылады.
-var QUIZ_TZS = ['Asia/Almaty', 'Asia/Qatar'];
+var QUIZ_TZS = ['Asia/Qatar'];
 function fmtDate_(v) { return (v instanceof Date) ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v).replace(/^'/, '').trim(); }
 var QUIZ_TEST = ['2026-12-03']; // сынақ күндері: кез келген уақытта ашық
 function openQuizDate_() {

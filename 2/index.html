@@ -316,7 +316,7 @@ function score(d,today){let pts=0;const mp=[0,0,0],W={};
  let st=0,k=today;const ok=k=>d[k]&&qmOf(d[k])>=phaseOf(k).q;if(!ok(k))k=addDays(k,-1);while(k>=START&&ok(k)){st++;k=addDays(k,-1)}return{pts,st,mp}}
 
 /* ---------- state ---------- */
-const OPEN=Date.UTC(2026,11,10,11,20);const nowKey=()=>{const k=key(new Date());return k===START&&Date.now()<OPEN?addDays(START,-1):k};
+const DOHA=()=>new Date(Date.now()+3*3600e3),dohaKey=()=>DOHA().toISOString().slice(0,10);const OPEN=Date.UTC(2026,11,10,13,45);const nowKey=()=>{const k=dohaKey();return k===START&&Date.now()<OPEN?addDays(START,-1):k};
 let today=nowKey(),sel=today;
 let acc=LS.get('rr3-acc',null); // {id,nick,token}
 if(acc&&API&&!acc.token){acc=null;LS.del('rr3-acc')}
@@ -348,7 +348,7 @@ function evRow(e,cls){const dd=diff(today,e.d),d=parse(e.d);
  return `<div class="ev ${cls} ${dd<0?'past':''}"><div class="dt">${d.getDate()} ${MON[d.getMonth()].slice(0,3)}<small>${WD[d.getDay()]}</small></div><div><b>${e.t}</b>${e.s?`<div class="mut">${e.s}</div>`:''}</div></div>`}
 function renderHome(){
  const m=phaseOf(today);
- if(today<START){$('phase').textContent=key(new Date())===START?'Жарыс бүгін ақшамда (16:20) басталады':'Жарысқа '+diff(today,START)+' күн қалды';$('heroTitle').textContent='Үш ай жарысы'}
+ if(today<START){$('phase').textContent=dohaKey()===START?'Жарыс бүгін ақшамда (16:45) басталады':'Жарысқа '+diff(today,START)+' күн қалды';$('heroTitle').textContent='Үш ай жарысы'}
  else if(today>END){$('phase').textContent='Жарыс аяқталды';$('heroTitle').textContent='Айт мүбәрак болсын'}
  else{$('phase').textContent=m.name+' айының '+(diff(m.from,today)+1)+'-күні';$('heroTitle').textContent=today<MONTHS[2].from?'Рамазанға '+diff(today,MONTHS[2].from)+' күн':'Рамазан мүбәрак'}
  $('nights').innerHTML=NIGHTS.map(e=>evRow(e,'')).join('');
@@ -393,14 +393,14 @@ function timerHtml(kind){const t=LS.get('rr3-timer',null);if(!t||t.kind!==kind)r
 function planLine(){const dn=diff(START,today)+1;if(dn<1)return `<div class="sub">Оқу жоспары 10 желтоқсаннан басталады: Ережепте күніне шамамен 7 бет, Шағбанда 8, Рамазанда 10 бет.</div>`;if(dn>89)return '';
  return `<div class="sub"><b>Бүгінгі жоспар:</b> ${rangeTxt(planEnd(dn-1)+1,planEnd(dn))}</div>`}
 const fmtD=k=>{const d=parse(k);return d.getDate()+' '+MON[d.getMonth()]};
-function quizOpenLocal(){const n=new Date();return n.getDay()===5&&n.getHours()>=6&&n.getHours()<21}
+function quizOpenLocal(){const n=DOHA();return n.getUTCDay()===5&&n.getUTCHours()>=6&&n.getUTCHours()<21}
 function renderQuizCard(){const c=$('quizCard');let q=QUIZZES.find(z=>z.d>=today);
  if(location.hash==='#qtest')q={d:today,from:1,to:3};
  if(!q){c.classList.add('hidden');return}c.classList.remove('hidden');
  const isToday=q.d===today,open=isToday&&(quizOpenLocal()||location.hash==='#qtest'),done=LS.get('rr3-qz-'+q.d,null);
  c.innerHTML=`<div class="nh"><h3>Апталық квиз</h3><span class="v">${isToday?'бүгін':fmtD(q.d)+', жұма'}</span></div>
  <div class="sub" style="margin:6px 0 0">${rangeTxt(q.from,q.to)} бойынша 10 сұрақ. Жұма күні 06:00–21:00 аралығында ғана ашық, бір-ақ рет тапсырылады. Әр дұрыс жауап 1 ұпай, бәрі дұрыс болса +3.</div>
- ${done?`<div class="row"><b>Нәтижең: ${done.correct}/10, +${done.pts} ұпай</b></div>`:open?`<div class="row"><button class="pri" id="qzStart">Квизді бастау</button></div>`:isToday?`<div class="row mut">${new Date().getHours()<6?'Квиз сағат 06:00-де ашылады.':'Бүгінгі квиз жабылды.'}</div>`:''}`;
+ ${done?`<div class="row"><b>Нәтижең: ${done.correct}/10, +${done.pts} ұпай</b></div>`:open?`<div class="row"><button class="pri" id="qzStart">Квизді бастау</button></div>`:isToday?`<div class="row mut">${DOHA().getUTCHours()<6?'Квиз сағат 06:00-де ашылады.':'Бүгінгі квиз жабылды.'}</div>`:''}`;
  const b=$('qzStart');if(b)b.onclick=startQuiz}
 function renderToday(){renderQuizCard();
  const x=day(sel),m=phaseOf(sel),t=score(data.d,today);
