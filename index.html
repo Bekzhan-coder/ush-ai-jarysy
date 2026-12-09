@@ -388,8 +388,9 @@ const fmtMin=s=>{const m=Math.floor(s/60);return m+' мин'};
 const pct=(v,t)=>Math.min(100,t?Math.round(v/t*100):0);
 function curBook(){for(const b of BOOKS){const p=data.m.books[b.id];if(!p||p[0]+1<p[1])return b}return BOOKS[BOOKS.length-1]}
 function bookPct(b){const p=b&&data.m.books[b.id];return p?Math.min(100,Math.round((p[0]+1)/p[1]*100)):0}
-function timerHtml(kind){const t=LS.get('rr2-timer',null);if(!t||t.kind!==kind)return '';const s=Math.floor((Date.now()-t.at)/1000);
- return `<div class="timer"><span class="grow">Таймер жүріп тұр<br><b data-tick="${t.at}">${Math.floor(s/60)}:${pad(s%60)}</b></span><button class="pri" data-act="stop">Тоқтату</button></div>`}
+const tEl=t=>Math.floor((t.acc||0)+(t.p?0:(Date.now()-t.at)/1000));
+function timerHtml(kind){const t=LS.get('rr2-timer',null);if(!t||t.kind!==kind)return '';const s=tEl(t);
+ return `<div class="timer"><span class="grow">${t.p?'Үзілісте':'Жүріп тұр'}<br><b ${t.p?'':`data-tick="${t.at}" data-acc="${t.acc||0}"`}>${Math.floor(s/60)}:${pad(s%60)}</b></span><button data-act="${t.p?'resume':'pause'}">${t.p?'Жалғастыру':'Үзіліс'}</button><button class="pri" data-act="stop">Аяқтау</button></div>`}
 function planLine(){const dn=diff(START,today)+1;if(dn<1)return `<div class="sub">Оқу жоспары 10 желтоқсаннан басталады: Ережепте күніне шамамен 7 бет, Шағбанда 8, Рамазанда 10 бет.</div>`;if(dn>89)return '';
  return `<div class="sub"><b>Бүгінгі жоспар:</b> ${rangeTxt(planEnd(dn-1)+1,planEnd(dn))}</div>`}
 const fmtD=k=>{const d=parse(k);return d.getDate()+' '+MON[d.getMonth()]};
@@ -428,7 +429,7 @@ function renderToday(){renderQuizCard();
  `<div class="norm"><div class="nh"><h3>Тәһажжуд</h3><span class="v">аптада ${wth} / ${m.th}</span></div>${dots(wth,m.th)}
   <div class="row"><button class="chk" data-act="th" aria-pressed="${!!x.th}">Түнде тұрдым</button></div></div>`;
 }
-setInterval(()=>{document.querySelectorAll('[data-tick]').forEach(e=>{const s=Math.floor((Date.now()-+e.dataset.tick)/1000);e.textContent=Math.floor(s/60)+':'+pad(s%60)})},1000);
+setInterval(()=>{document.querySelectorAll('[data-tick]').forEach(e=>{const s=Math.floor(+(e.dataset.acc||0)+(Date.now()-+e.dataset.tick)/1000);e.textContent=Math.floor(s/60)+':'+pad(s%60)})},1000);
 $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,x=day(sel);
  if(a==='z'||a==='s'){x[a]=(x[a]||0)+1;b.querySelector('b').textContent=x[a];try{navigator.vibrate&&navigator.vibrate(8)}catch(err){}
   const v=b.closest('.norm').querySelector('.v');const m=phaseOf(sel);v.textContent=x[a]+' / '+m[a];const bi=b.closest('.norm').querySelector('.bar');bi.classList.toggle('ok',x[a]>=m[a]);bi.firstElementChild.style.width=pct(x[a],m[a])+'%';
@@ -437,6 +438,7 @@ $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]
  if(a==='qread'){openQ(data.m.qlast||1);return}
  if(a==='bread'){openBook(curBook());return}
  if(a==='qtimer'||a==='btimer'){LS.set('rr2-timer',{kind:a[0],at:Date.now(),day:sel});renderToday();return}
+ if(a==='pause'||a==='resume'){const t=LS.get('rr2-timer',null);if(!t)return;if(a==='pause'){t.acc=tEl(t);t.p=1}else{t.p=0;t.at=Date.now()}LS.set('rr2-timer',t);renderToday();return}
  if(a==='stop'){stopTimer()}
  if(a==='qman'||a==='bman'||a==='zman'||a==='sman')manualAdd(a[0])});
 function manualAdd(kind){const isMin=kind==='q'||kind==='b',nm={q:'Құран',b:'Кітап',z:'Зікір',s:'Салауат'}[kind],mx=isMin?180:2000,k=sel;
@@ -444,7 +446,7 @@ function manualAdd(kind){const isMin=kind==='q'||kind==='b',nm={q:'Құран',b
   [['Қосу',()=>{const v=parseInt($('mVal').value);if(!(v>0&&v<=mx)){ask(`<p>1-ден ${mx}-ге дейінгі сан жаз.</p>`,[['Жарайды',()=>manualAdd(kind)]]);return}
    const x=day(k);if(kind==='q')x.qt=(x.qt||0)+v*60;else if(kind==='b')x.bt=(x.bt||0)+v*60;else x[kind]=(x[kind]||0)+v;touch(500);renderToday()}],['Бас тарту',null]]);
  setTimeout(()=>{const i=$('mVal');i&&i.focus()},50)}
-function stopTimer(){const t=LS.get('rr2-timer',null);if(!t)return;let s=Math.floor((Date.now()-t.at)/1000);const cap=7200;const capped=s>cap;s=Math.min(s,cap);
+function stopTimer(){const t=LS.get('rr2-timer',null);if(!t)return;let s=tEl(t);const cap=7200;const capped=s>cap;s=Math.min(s,cap);
  const nm=t.kind==='q'?'Құран':'Кітап';
  ask(`<h2>${nm}: ${Math.floor(s/60)} минут</h2><p class="mut">${capped?'Бір таймер ең көбі 2 сағат санайды. ':''}Осы уақыт бойы шынымен оқыдың ба? Бұл аманат.</p>`+
   (t.kind==='q'?'<label class="f" for="tPage">Қай бетке дейін оқыдың? (міндетті емес)</label><input id="tPage" inputmode="numeric" maxlength="3">':''),
