@@ -389,8 +389,13 @@ const pct=(v,t)=>Math.min(100,t?Math.round(v/t*100):0);
 function curBook(){for(const b of BOOKS){const p=data.m.books[b.id];if(!p||p[0]+1<p[1])return b}return BOOKS[BOOKS.length-1]}
 function bookPct(b){const p=b&&data.m.books[b.id];return p?Math.min(100,Math.round((p[0]+1)/p[1]*100)):0}
 const tEl=t=>Math.floor((t.acc||0)+(t.p?0:(Date.now()-t.at)/1000));
+function tPause(at){const t=LS.get('rr3-timer',null);if(!t||t.p)return;const e=Math.max(t.at,Math.min(at||Date.now(),Date.now()));t.acc=(t.acc||0)+(e-t.at)/1000;t.p=1;LS.set('rr3-timer',t)}
+function tResume(){let t=LS.get('rr3-timer',null);if(!t)return;if(!t.p&&t.seen&&Date.now()-t.seen>15000)tPause(t.seen);t=LS.get('rr3-timer',null);if(t.p){t.p=0;t.at=Date.now();t.seen=Date.now();LS.set('rr3-timer',t)}}
+tResume();setInterval(()=>{if(document.visibilityState!=='visible')return;const t=LS.get('rr3-timer',null);if(t&&!t.p){t.seen=Date.now();LS.set('rr3-timer',t)}},5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')tPause();else{tResume();try{renderToday()}catch(e){}}});
+addEventListener('pagehide',()=>tPause());
 function timerHtml(kind){const t=LS.get('rr3-timer',null);if(!t||t.kind!==kind)return '';const s=tEl(t);
- return `<div class="timer"><span class="grow">${t.p?'Үзілісте':'Жүріп тұр'}<br><b ${t.p?'':`data-tick="${t.at}" data-acc="${t.acc||0}"`}>${Math.floor(s/60)}:${pad(s%60)}</b></span><button data-act="${t.p?'resume':'pause'}">${t.p?'Жалғастыру':'Үзіліс'}</button><button class="pri" data-act="stop">Аяқтау</button></div>`}
+ return `<div class="timer"><span class="grow">${t.p?'Үзілісте':'Жүріп тұр'}<br><b ${t.p?'':`data-tick="${t.at}" data-acc="${t.acc||0}"`}>${Math.floor(s/60)}:${pad(s%60)}</b></span><button class="pri" data-act="stop">Аяқтау</button></div>`}
 function planLine(){const dn=diff(START,today)+1;if(dn<1)return `<div class="sub">Оқу жоспары 10 желтоқсаннан басталады: Ережепте күніне шамамен 7 бет, Шағбанда 8, Рамазанда 10 бет.</div>`;if(dn>89)return '';
  return `<div class="sub"><b>Бүгінгі жоспар:</b> ${rangeTxt(planEnd(dn-1)+1,planEnd(dn))}</div>`}
 const fmtD=k=>{const d=parse(k);return d.getDate()+' '+MON[d.getMonth()]};
@@ -437,8 +442,7 @@ $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]
  if(a==='fa'||a==='th'){x[a]=x[a]?0:1;touch();renderToday();return}
  if(a==='qread'){openQ(data.m.qlast||1);return}
  if(a==='bread'){openBook(curBook());return}
- if(a==='qtimer'||a==='btimer'){LS.set('rr3-timer',{kind:a[0],at:Date.now(),day:sel});renderToday();return}
- if(a==='pause'||a==='resume'){const t=LS.get('rr3-timer',null);if(!t)return;if(a==='pause'){t.acc=tEl(t);t.p=1}else{t.p=0;t.at=Date.now()}LS.set('rr3-timer',t);renderToday();return}
+ if(a==='qtimer'||a==='btimer'){LS.set('rr3-timer',{kind:a[0],at:Date.now(),seen:Date.now(),day:sel});renderToday();return}
  if(a==='stop'){stopTimer()}
  if(a==='qman'||a==='bman'||a==='zman'||a==='sman')manualAdd(a[0])});
 function manualAdd(kind){const isMin=kind==='q'||kind==='b',nm={q:'Құран',b:'Кітап',z:'Зікір',s:'Салауат'}[kind],mx=isMin?180:2000,k=sel;
