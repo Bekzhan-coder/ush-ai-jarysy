@@ -206,22 +206,35 @@ function setgroup_(b) {
   return {ok: false, err: 'token'};
 }
 // Рейтингті тек өз тобындағылар көреді.
+// 2-сайт (Jarys females): рейтинг барлық топқа ортақ, топтық есеп клиентте
+var OPEN_BOARD_SHEETS = ['1BZCcjk9rcNvEjOsSEdml9GrVRqw9ijwWK8zsfvV7zrQ'];
+function openBoard_() { try { return OPEN_BOARD_SHEETS.indexOf(SpreadsheetApp.getActiveSpreadsheet().getId()) >= 0; } catch (e) { return false; } }
+// Әр норма бойынша ең ұзақ үзіліссіз серия (Құран, кітап, зікір, салауат)
+function best_(d, t) {
+  var cur = [0, 0, 0, 0], best = [0, 0, 0, 0], end = t < END ? t : END;
+  for (var k = START; k <= end; k = addDays_(k, 1)) {
+    var x = d[k], m = phase_(k);
+    var ok = x ? [qm_(x) >= m.q, bm_(x) >= m.b, (+x.z || 0) >= m.z, (+x.s || 0) >= m.s] : [false, false, false, false];
+    for (var j = 0; j < 4; j++) { cur[j] = ok[j] ? cur[j] + 1 : 0; if (cur[j] > best[j]) best[j] = cur[j]; }
+  }
+  return best;
+}
 function board_(b) {
   var r = rows_(), t = today_(), list = [], tq = 0, tb = 0, tz = 0, ts = 0, me = null;
   for (var i = 1; i < r.v.length; i++) if (b && b.token && r.v[i][3] === b.token) me = r.v[i];
   if (!me) return {ok: true, players: [], total: null, need: 'token'};
   var g = grpOf_(me[12]), admin = String(me[13]).trim() === '1';
   if (!g && !admin) return {ok: true, players: [], total: null, need: 'grp'};
-  var QP = quizPts_();
+  var QP = quizPts_(), open = openBoard_();
   for (var i = 1; i < r.v.length; i++) {
     var row = r.v[i], data = {};
-    if (!admin && grpOf_(row[12]) !== g) continue;
+    if (!admin && !open && grpOf_(row[12]) !== g) continue;
     try { data = JSON.parse(row[11] || '{}'); } catch (err) {}
     var d = data.d || {}, sc = score_(d, t);
     Object.keys(d).forEach(function (k) { if (k < START || k > END) return; tq += qm_(d[k]); tb += bm_(d[k]); tz += +d[k].z || 0; ts += +d[k].s || 0; });
     var qz = QP[row[0]]; if (qz) { sc.pts += qz.pts; for (var j = 0; j < 3; j++) sc.mp[j] += qz.mp[j]; }
-    list.push({id: row[0], grp: grpOf_(row[12]), nick: row[1], pts: sc.pts, mp: sc.mp, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0});
+    list.push({id: row[0], grp: grpOf_(row[12]), nick: row[1], pts: sc.pts, mp: sc.mp, st: sc.st, qp: +row[8] || 0, book: row[9] || '', bp: +row[10] || 0, bs: best_(d, t)});
   }
   list.sort(function (a, b) { return b.pts - a.pts || b.st - a.st; });
-  return {ok: true, today: t, grp: g, admin: admin, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
+  return {ok: true, today: t, grp: g, admin: admin, open: open, players: list, total: {q: tq, b: tb, z: tz, s: ts}};
 }

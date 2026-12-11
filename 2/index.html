@@ -191,7 +191,7 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
       <form id="regForm" autocomplete="off">
         <label class="f" for="rNick">Никнейм</label><input id="rNick" maxlength="24" required>
         <label class="f" for="rPin">PIN (4 сан)</label><input id="rPin" inputmode="numeric" pattern="\d{4}" maxlength="4" required>
-        <div id="rGrpWrap" class="hidden"><label class="f">Тобың</label><div class="seg4 seg3" role="group" aria-label="Топ" id="rGrp"><button type="button" data-g="1" aria-pressed="false">1-топ</button><button type="button" data-g="2" aria-pressed="false">2-топ</button><button type="button" data-g="3" aria-pressed="false">3-топ</button></div></div>
+        <div id="rGrpWrap"><label class="f">Тобың</label><div class="seg4 seg3" role="group" aria-label="Топ" id="rGrp"><button type="button" data-g="1" aria-pressed="false">1-топ</button><button type="button" data-g="2" aria-pressed="false">2-топ</button><button type="button" data-g="3" aria-pressed="false">3-топ</button></div></div>
         <p class="err" id="regErr"></p>
         <div class="row"><button class="pri" id="regBtn">Тіркелу</button></div>
       </form>
@@ -229,6 +229,8 @@ dialog::backdrop{background:rgba(20,8,24,.55)}
     <div class="seg4 seg3 hidden" role="group" aria-label="Топ" id="lbAdm"><button data-g="1" aria-pressed="true">1-топ</button><button data-g="2" aria-pressed="false">2-топ</button><button data-g="3" aria-pressed="false">3-топ</button></div>
     <div class="seg4" role="group" aria-label="Кезең" id="lbTabs"><button data-t="-1" aria-pressed="true">Жалпы</button><button data-t="0" aria-pressed="false">Ережеп</button><button data-t="1" aria-pressed="false">Шағбан</button><button data-t="2" aria-pressed="false">Рамазан</button></div>
     <div class="card"><p class="mut hidden" id="lbMonth" style="margin-top:0"></p><ol class="lb" id="lb"></ol><p class="mut" id="lbEmpty">Әзірге ешкім тіркелмеген.</p></div>
+    <div class="card hidden" id="lbGc"><h2>Топтар</h2><ol class="lb" id="lbG"></ol></div>
+    <div class="card hidden" id="lbSc"><h2>Ең ұзақ серия</h2><p class="mut" style="margin-top:0">Нормасын қатарынан ең көп күн орындағандар</p><table><tbody id="lbS"></tbody></table></div>
     <div class="card">
       <h2>Бәріміз бірге</h2>
       <table><tbody id="grp"></tbody></table>
@@ -368,12 +370,12 @@ function renderHome(){
  $('starts').innerHTML=STARTS.map(e=>evRow(e,'plain')).join('');
  const R=[['Құран, мин/күн','q'],['Кітап, мин/күн','b'],['Зікір, рет/күн','z'],['Салауат, рет/күн','s'],['Ораза, апта сайын','fa'],['Тәһажжуд, апта сайын','th']];
  $('norms').innerHTML=R.map(([n,f])=>`<tr><td>${n}</td>${MONTHS.map(m=>`<td class="n">${f==='fa'&&m.fa===7?'күн сайын':m[f]}</td>`).join('')}</tr>`).join('');
- $('regCard').classList.toggle('hidden',!!acc);if(!API)$('regErr').textContent='Деректер қоры қосылмаған: тіркелу тек осы телефонда сақталады.';$('meCard').classList.toggle('hidden',!acc);if(acc)$('meNick').textContent=acc.nick;
+ $('regCard').classList.toggle('hidden',!!acc);if(!API)$('regErr').textContent='Деректер қоры қосылмаған: тіркелу тек осы телефонда сақталады.';$('meCard').classList.toggle('hidden',!acc);if(acc)$('meNick').textContent=acc.nick+(acc.grp?' ('+acc.grp+'-топ)':'');
  drawPath()}
 let loginMode=false;
-let regGrp=1;
+let regGrp=0;
 $('rGrp').onclick=e=>{const b=e.target.closest('button');if(!b)return;regGrp=+b.dataset.g;$('rGrp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
-$('regSwap').onclick=()=>{loginMode=!loginMode;$('regTitle').textContent=loginMode?'Кіру':'Тіркелу';$('regBtn').textContent=loginMode?'Кіру':'Тіркелу';
+$('regSwap').onclick=()=>{loginMode=!loginMode;$('rGrpWrap').classList.toggle('hidden',loginMode);$('regTitle').textContent=loginMode?'Кіру':'Тіркелу';$('regBtn').textContent=loginMode?'Кіру':'Тіркелу';
  $('regSwap').textContent=loginMode?'Жаңа тіркелу':'Бұрын тіркелгенмін, кіру';$('regHint').textContent=loginMode?'Тіркелген никнейм мен PIN-ді жаз.':'Никнейм мен 4 таңбалы PIN ойлап тап. PIN басқа телефоннан кіру үшін керек.';$('regErr').textContent=''};
 const ERR={nick_short:'Никнейм тым қысқа.',pin:'PIN 4 саннан тұруы керек.',nick_taken:'Бұл никнейм бос емес, басқасын таңда.',pin_wrong:'PIN қате.',not_found:'Мұндай никнейм табылмады.',grp:'Тобыңды таңда.'};
 $('regForm').addEventListener('submit',async e=>{e.preventDefault();const nick=$('rNick').value.trim().replace(/\s+/g,' '),pin=$('rPin').value.trim();
@@ -500,9 +502,9 @@ function renderQz(res){const L='ABCD';
 /* ---------- rating ---------- */
 let board=null,boardAt=0;
 function lostAcc(){if(!acc)return;acc=null;LS.del('rr3-acc');renderHome();ask('Аккаунтың табылмады. Қайта тіркел: деректерің осы телефонда сақталған, тіркелген соң бәрі жүктеледі.',[['Жарайды',()=>{location.hash='home'}]])}
-let admG=0;$('lbAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;admG=+b.dataset.g;$('lbAdm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRating()});
+const SITE2=true;let admG=0;$('lbAdm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;admG=+b.dataset.g;$('lbAdm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRating()});
 function gotGroup(j){if(j.need==='token'){lostAcc();return}if(j.grp&&acc&&acc.grp!==j.grp){acc.grp=j.grp;LS.set('rr3-acc',acc);renderHome()}if(j.need==='grp')pickGroup()}
-function pickGroup(){api({a:'setgroup',token:acc.token,grp:1}).then(r=>{if(r.ok){acc.grp=1;LS.set('rr3-acc',acc);boardAt=0;if(location.hash==='#rating')loadBoard()}}).catch(()=>{});return;ask('<b>Қай топтасың?</b><br>Топты бір рет таңдайсың. Рейтингте тек өз тобыңдағылар көрінеді.',[1,2,3].map(g=>[g+'-топ',async()=>{
+function pickGroup(){ask('<b>Қай топтасың?</b><br>Топты бір рет таңдайсың. Рейтингте жеке ұпайлармен бірге топтардың жалпы ұпайы да көрсетіледі.',[1,2,3].map(g=>[g+'-топ',async()=>{
  try{const r=await api({a:'setgroup',token:acc.token,grp:g});if(r.ok){acc.grp=r.grp;LS.set('rr3-acc',acc);boardAt=0;renderHome();if(location.hash==='#rating')loadBoard()}}catch(e){}}]))}
 async function checkGroup(){if(!acc||!API||!acc.token)return;try{const j=await api({a:'board',token:acc.token});if(j.ok){gotGroup(j);board=j;boardAt=Date.now()}}catch(e){}}
 async function loadBoard(){if(!API){board={players:acc?[{id:acc.id,nick:acc.nick,...score(data.d,today),qp:Math.round((data.m.qpage||0)/604*100),book:curBook()?.title||'',bp:bookPct(curBook())}]:[],total:null};renderRating();return}
@@ -512,6 +514,13 @@ async function loadBoard(){if(!API){board={players:acc?[{id:acc.id,nick:acc.nick
  renderRating()}
 let lbT=-1;
 $('lbTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lbT=+b.dataset.t;$('lbTabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRating()});
+function renderSite2(val){const P=(board&&board.players)||[];
+ const G=[1,2,3].map(g=>{const m=P.filter(p=>+p.grp===g);return{g,n:m.length,v:m.reduce((a,p)=>a+val(p),0)}}).sort((a,b)=>b.v-a.v);
+ $('lbGc').classList.toggle('hidden',!P.some(p=>+p.grp));
+ $('lbG').innerHTML=G.map((x,i)=>`<li class="${acc&&+acc.grp===x.g?'me':''} ${i===0&&x.v>0?'r1':''}"><span class="rk">${i+1}</span><div><div class="nm">${x.g}-топ</div><div class="pc">${x.n} адам</div></div><span class="pt">${x.v}<small>ұпай</small></span></li>`).join('');
+ const has=P.some(p=>Array.isArray(p.bs));$('lbSc').classList.toggle('hidden',!has);if(!has)return;
+ $('lbS').innerHTML=['Құран','Кітап','Зікір','Салауат'].map((nm,j)=>{const mx=Math.max(0,...P.map(p=>+(p.bs||[])[j]||0));const W=mx>0?P.filter(p=>+(p.bs||[])[j]===mx).map(p=>esc(p.nick)):[];
+  return `<tr><td><b>${nm}</b><br><span class="mut">${W.length?W.join(', '):'әзірге жоқ'}</span></td><td class="n">${mx?mx+' күн':''}</td></tr>`}).join('')}
 function renderRating(){const adm=false;if(adm&&!admG){admG=acc.grp||1;$('lbAdm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.g===admG))}
  $('lbAdm').classList.toggle('hidden',!adm);const G=0;$('lbGrp').classList.toggle('hidden',!G);if(G)$('lbGrp').textContent=G+'-топтың рейтингі'+(adm?' (сен бәрін көресің)':'');const val=p=>lbT<0?(+p.pts||0):(+((p.mp||[])[lbT])||0);
  const L=((board&&board.players)||[]).filter(p=>!adm||p.grp===admG).map(p=>({...p,v:val(p)})).sort((a,b)=>b.v-a.v||(+b.st||0)-(+a.st||0));
@@ -519,6 +528,7 @@ function renderRating(){const adm=false;if(adm&&!admG){admG=acc.grp||1;$('lbAdm'
  if(mo)$('lbMonth').textContent=mo.name+' айының ұпайы'+(today<mo.from?': ай әлі басталған жоқ.':today>mo.to?': ай аяқталды, нәтиже түпкілікті.':', ай жалғасып жатыр.');
  $('lbEmpty').classList.toggle('hidden',L.length>0);
  $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&p.v>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div>${p.book?'<div class="pc">'+esc(String(p.book).slice(0,28))+'</div>':''}</div><span class="pt">${p.v}<small>${+p.st||0} күн</small></span></li>`).join('');
+ if(SITE2)renderSite2(val);
  const T=board&&board.total;
  $('grp').innerHTML=T?`<tr><td>Құран оқыдық</td><td class="n">${Math.round(T.q/60)} сағат</td></tr><tr><td>Кітап оқыдық</td><td class="n">${Math.round(T.b/60)} сағат</td></tr><tr><td>Зікір</td><td class="n">${T.z}</td></tr><tr><td>Салауат</td><td class="n">${T.s}</td></tr>`:'<tr><td class="mut">Ортақ деректер қосылғанда көрінеді.</td></tr>'}
 
