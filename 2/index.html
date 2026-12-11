@@ -541,7 +541,7 @@ $('rMinus').onclick=()=>setFz(-1);$('rPlus').onclick=()=>setFz(1);setFz(0);
 function go(dir){if(!R)return;const p=R.page+dir;if(p<R.min||p>R.max)return;R.page=p;R.show(p);$('rbody').scrollTop=0}
 $('rNext').onclick=()=>go(1);$('rPrev').onclick=()=>go(-1);
 let tx=null;$('rbody').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
-$('rbody').addEventListener('touchend',e=>{if(tx==null||!R)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)<70)return;const rb=$('rbody');if(rb.scrollWidth>rb.clientWidth+4)return;go((R.kind==='q'?dx>0:dx<0)?1:-1)},{passive:true});
+$('rbody').addEventListener('touchend',e=>{if(tx==null||!R)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)<70)return;const rb=$('rbody');if(rb.scrollWidth>rb.clientWidth+4)return;go(dx<0?1:-1)},{passive:true});
 addEventListener('keydown',e=>{if(!R)return;if(e.key==='ArrowRight')go(R.kind==='q'?-1:1);if(e.key==='ArrowLeft')go(R.kind==='q'?1:-1);if(e.key==='Escape')closeReader()});
 
 /* ---------- Quran ---------- */
