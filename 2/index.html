@@ -325,7 +325,14 @@ function score(d,today){let pts=0;const mp=[0,0,0],W={};
  let st=0,k=today;const ok=k=>d[k]&&qmOf(d[k])>=phaseOf(k).q;if(!ok(k))k=addDays(k,-1);while(k>=START&&ok(k)){st++;k=addDays(k,-1)}return{pts,st,mp}}
 
 /* ---------- state ---------- */
-const DOHA=()=>new Date(Date.now()+3*3600e3),dohaKey=()=>DOHA().toISOString().slice(0,10);const OPEN=Date.UTC(2026,11,10,13,45);const nowKey=()=>{const k=dohaKey();return k===START&&Date.now()<OPEN?addDays(START,-1):k};
+const DOHA=()=>new Date(Date.now()+3*3600e3),dohaKey=()=>DOHA().toISOString().slice(0,10);const OPEN=Date.UTC(2026,11,10,13,45);
+/* Күн ақшамнан ақшамға дейін (Доха). k күні = k-ның ақшамынан k+1-дің ақшамына дейін */
+function maghribUTC(k){const [Y,M,D]=k.split('-').map(Number),lat=25.286,lon=51.533,n=Math.round((Date.UTC(Y,M-1,D)-Date.UTC(Y,0,0))/864e5),g=2*Math.PI/365*(n-1),
+ eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g)),
+ de=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g),R=Math.PI/180,
+ ha=Math.acos(Math.cos(90.833*R)/(Math.cos(lat*R)*Math.cos(de))-Math.tan(lat*R)*Math.tan(de))/R,min=720-4*(lon-ha)-eq+2;return Date.UTC(Y,M-1,D)+min*6e4}
+const hhmm=t=>{const d=new Date(t+3*3600e3);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+const nowKey=()=>{const k=dohaKey();if(k===START)return Date.now()<OPEN?addDays(START,-1):k;return Date.now()<maghribUTC(k)?addDays(k,-1):k};
 let today=nowKey(),sel=today;
 let acc=LS.get('rr3-acc',null); // {id,nick,token}
 if(acc&&API&&!acc.token){acc=null;LS.del('rr3-acc')}
@@ -415,10 +422,10 @@ function planLine(){const dn=diff(START,today)+1;if(dn<1)return `<div class="sub
  return `<div class="sub"><b>Бүгінгі жоспар:</b> ${rangeTxt(planEnd(dn-1)+1,planEnd(dn))}</div>`}
 const fmtD=k=>{const d=parse(k);return d.getDate()+' '+MON[d.getMonth()]};
 function quizOpenLocal(){const n=DOHA();return n.getUTCDay()===5&&n.getUTCHours()>=6&&n.getUTCHours()<21}
-function renderQuizCard(){const c=$('quizCard');let q=QUIZZES.find(z=>z.d>=today);
- if(location.hash==='#qtest')q={d:today,from:1,to:3};
+function renderQuizCard(){const c=$('quizCard'),cd=dohaKey();let q=QUIZZES.find(z=>z.d>=cd);
+ if(location.hash==='#qtest')q={d:cd,from:1,to:3};
  if(!q){c.classList.add('hidden');return}c.classList.remove('hidden');
- const isToday=q.d===today,open=isToday&&(quizOpenLocal()||location.hash==='#qtest'),done=LS.get('rr3-qz-'+q.d,null);
+ const isToday=q.d===cd,open=isToday&&(quizOpenLocal()||location.hash==='#qtest'),done=LS.get('rr3-qz-'+q.d,null);
  c.innerHTML=`<div class="nh"><h3>Апталық квиз</h3><span class="v">${isToday?'бүгін':fmtD(q.d)+', жұма'}</span></div>
  <div class="sub" style="margin:6px 0 0">${rangeTxt(q.from,q.to)} бойынша 10 сұрақ. Жұма күні 06:00–21:00 аралығында ғана ашық, бір-ақ рет тапсырылады. Әр дұрыс жауап 1 ұпай, бәрі дұрыс болса +3.</div>
  ${done?`<div class="row"><b>Нәтижең: ${done.correct}/10, +${done.pts} ұпай</b></div>`:open?`<div class="row"><button class="pri" id="qzStart">Квизді бастау</button></div>`:isToday?`<div class="row mut">${DOHA().getUTCHours()<6?'Квиз сағат 06:00-де ашылады.':'Бүгінгі квиз жабылды.'}</div>`:''}`;
@@ -427,7 +434,7 @@ function renderToday(){renderQuizCard();
  const x=day(sel),m=phaseOf(sel),t=score(data.d,today);
  $('sPts').textContent=t.pts;$('sToday').textContent=dayPts(sel,data.d[sel]);$('sStreak').textContent=t.st;
  $('needReg').classList.toggle('hidden',!!acc);
- $('todaySub').textContent=(sel===today?'Бүгін, ':'Кеше, ')+parse(sel).getDate()+' '+MON[parse(sel).getMonth()]+(sel>=START&&sel<=END?' · '+m.name:' · жарыс '+(sel<START?'әлі басталмады, бұл сынақ':'аяқталды'));
+ $('todaySub').textContent=(sel===today?'Бүгін, ':'Кеше, ')+parse(sel).getDate()+' '+MON[parse(sel).getMonth()]+(sel>=START&&sel<=END?' · '+m.name:' · жарыс '+(sel<START?'әлі басталмады, бұл сынақ':'аяқталды'))+(sel===today?' · ақшамда ('+hhmm(maghribUTC(addDays(today,1)))+') жаңа күн':'');
  const q=qmOf(x),b=bmOf(x),bk=curBook(),ws=weekStart(sel);let wfa=0,wth=0;for(let i=0;i<7;i++){const k=addDays(ws,i),y=data.d[k];if(y){wfa+=y.fa?1:0;wth+=y.th?1:0}}
  const bar=(v,t)=>`<div class="bar ${v>=t?'ok':''}"><i style="width:${pct(v,t)}%"></i></div>`;
  const dots=(n,t)=>`<div class="dots">${Array.from({length:Math.max(t,n)},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
