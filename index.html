@@ -425,7 +425,7 @@ function renderToday(){renderQuizCard();
  const tcur=LS.get('rr2-timer',null);
  $('normsCard').innerHTML=
  `<div class="norm"><div class="nh"><h3>Құран</h3><span class="v">${q} / ${m.q} мин</span></div>${bar(q,m.q)}
-  <div class="sub">Құранның ${Math.round((data.m.qpage||0)/604*100)}%-ы оқылды · ${data.m.qpage||0}/604 бет (әр бет бір рет саналады)</div>${timerHtml('q')}
+  ${timerHtml('q')}
   <div class="row"><button class="pri" data-act="qread">Сайтта оқу</button><button data-act="qtimer" ${tcur?'disabled':''}>Таймер</button><button data-act="qman">Қолмен</button></div>
   <div class="sub" style="margin:8px 0 0">Таймер: мұсхафтан не <a href="https://quran.kz" target="_blank" rel="noopener">Quran.kz</a> сайтынан оқығанда қос.</div></div>`+
  `<div class="norm"><div class="nh"><h3>Кітап</h3><span class="v">${b} / ${m.b} мин</span></div>${bar(b,m.b)}
@@ -452,14 +452,14 @@ $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]
  if(a==='stop'){stopTimer()}
  if(a==='qman'||a==='bman'||a==='zman'||a==='sman')manualAdd(a[0])});
 function manualAdd(kind){const isMin=kind==='q'||kind==='b',nm={q:'Құран',b:'Кітап',z:'Зікір',s:'Салауат'}[kind],mx=isMin?180:2000,k=sel;
- ask(`<h2>${nm}: қолмен жазу</h2><label class="f" for="mVal">${isMin?'Неше минут оқыдың?':'Неше рет айттың?'}</label><input id="mVal" inputmode="numeric" maxlength="4" placeholder="${isMin?'мысалы, 15':'мысалы, 100'}">${kind==='q'?'<label class="f" for="mPg">Қай беттерді оқыдың? Мысалы: 5-12 (міндетті емес)</label><input id="mPg" maxlength="9">':''}<p class="mut">Осыны шынымен орындадың ба? Бұл аманат.</p><p class="err" id="mErr"></p>`,
+ ask(`<h2>${nm}: қолмен жазу</h2><label class="f" for="mVal">${isMin?'Неше минут оқыдың?':'Неше рет айттың?'}</label><input id="mVal" inputmode="numeric" maxlength="4" placeholder="${isMin?'мысалы, 15':'мысалы, 100'}"><p class="mut">Осыны шынымен орындадың ба? Бұл аманат.</p><p class="err" id="mErr"></p>`,
   [['Қосу',()=>{const v=parseInt($('mVal').value);if(!(v>0&&v<=mx)){ask(`<p>1-ден ${mx}-ге дейінгі сан жаз.</p>`,[['Жарайды',()=>manualAdd(kind)]]);return}
    const x=day(k);if(kind==='q'){x.qt=(x.qt||0)+v*60;const rg=qrRange(($('mPg')||{}).value);if(rg)qrMark(rg[0],rg[1])}else if(kind==='b')x.bt=(x.bt||0)+v*60;else x[kind]=(x[kind]||0)+v;touch(500);renderToday()}],['Бас тарту',null]]);
  setTimeout(()=>{const i=$('mVal');i&&i.focus()},50)}
 function stopTimer(){const t=LS.get('rr2-timer',null);if(!t)return;let s=tEl(t);const cap=7200;const capped=s>cap;s=Math.min(s,cap);
  const nm=t.kind==='q'?'Құран':'Кітап';
  ask(`<h2>${nm}: ${Math.floor(s/60)} минут</h2><p class="mut">${capped?'Бір таймер ең көбі 2 сағат санайды. ':''}Осы уақыт бойы шынымен оқыдың ба? Бұл аманат.</p>`+
-  (t.kind==='q'?'<label class="f" for="tPage">Қай беттерді оқыдың? Мысалы: 5-12 (міндетті емес)</label><input id="tPage" maxlength="9">':''),
+  (t.kind==='q'?'':''),
   [['Иә, қосу',()=>{const k=t.day&&t.day>=addDays(today,-1)?t.day:today;const x=day(k);if(t.kind==='q'){x.qt=(x.qt||0)+s;const rg=qrRange(($('tPage')||{}).value);if(rg)qrMark(rg[0],rg[1])}else x.bt=(x.bt||0)+s;
    LS.del('rr2-timer');touch(500);renderToday()}],['Қоспау',()=>{LS.del('rr2-timer');renderToday()}]])}
 $('dToday').onclick=()=>{sel=today;$('dToday').setAttribute('aria-pressed','true');$('dYest').setAttribute('aria-pressed','false');renderToday()};
@@ -511,7 +511,7 @@ function renderRating(){const adm=!!(board&&board.admin);if(adm&&!admG){admG=acc
  const mo=lbT>=0?MONTHS[lbT]:null;$('lbMonth').classList.toggle('hidden',!mo);
  if(mo)$('lbMonth').textContent=mo.name+' айының ұпайы'+(today<mo.from?': ай әлі басталған жоқ.':today>mo.to?': ай аяқталды, нәтиже түпкілікті.':', ай жалғасып жатыр.');
  $('lbEmpty').classList.toggle('hidden',L.length>0);
- $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&p.v>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div><div class="pc">Құран ${+p.qp||0}%${p.book?' · '+esc(String(p.book).slice(0,28))+' '+(+p.bp||0)+'%':''}</div></div><span class="pt">${p.v}<small>${+p.st||0} күн</small></span></li>`).join('');
+ $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&p.v>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div>${p.book?'<div class="pc">'+esc(String(p.book).slice(0,28))+' '+(+p.bp||0)+'%</div>':''}</div><span class="pt">${p.v}<small>${+p.st||0} күн</small></span></li>`).join('');
  const T=board&&board.total;
  $('grp').innerHTML=T?`<tr><td>Құран оқыдық</td><td class="n">${Math.round(T.q/60)} сағат</td></tr><tr><td>Кітап оқыдық</td><td class="n">${Math.round(T.b/60)} сағат</td></tr><tr><td>Зікір</td><td class="n">${T.z}</td></tr><tr><td>Салауат</td><td class="n">${T.s}</td></tr>`:'<tr><td class="mut">Ортақ деректер қосылғанда көрінеді.</td></tr>'}
 
