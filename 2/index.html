@@ -454,7 +454,8 @@ function renderToday(){renderQuizCard();
  `<div class="norm"><div class="nh"><h3>Ораза</h3><span class="v">аптада ${wfa} / ${m.fa}</span></div>${dots(wfa,m.fa)}
   <div class="row"><button class="chk" data-act="fa" aria-pressed="${!!x.fa}">Бүгін ораза ұстадым</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Тәһажжуд</h3><span class="v">аптада ${wth} / ${m.th}</span></div>${dots(wth,m.th)}
-  <div class="row"><button class="chk" data-act="th" aria-pressed="${!!x.th}">Түнде тұрдым</button></div></div>`;
+  <div class="row"><button class="chk" data-act="th" aria-pressed="${!!x.th}">Түнде тұрдым</button></div></div>`+
+ `<div class="row" style="margin-top:14px"><button data-act="fix" style="width:100%">✏️ Қате жазылса, түзету</button></div>`;
 }
 setInterval(()=>{document.querySelectorAll('[data-tick]').forEach(e=>{const s=Math.floor(+(e.dataset.acc||0)+(Date.now()-+e.dataset.tick)/1000);e.textContent=Math.floor(s/60)+':'+pad(s%60)})},1000);
 $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,x=day(sel);
@@ -466,7 +467,15 @@ $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]
  if(a==='bread'){openBook(curBook());return}
  if(a==='qtimer'||a==='btimer'){LS.set('rr3-timer',{kind:a[0],at:Date.now(),seen:Date.now(),day:sel});renderToday();return}
  if(a==='stop'){stopTimer()}
- if(a==='qman'||a==='bman'||a==='zman'||a==='sman')manualAdd(a[0])});
+ if(a==='qman'||a==='bman'||a==='zman'||a==='sman')manualAdd(a[0]);
+ if(a==='fix')fixDay()});
+function fixDay(){const k=sel,x=day(k),q=qmOf(x),b=bmOf(x),inp=(id,lb,v)=>`<label class="f" for="${id}">${lb}</label><input id="${id}" inputmode="numeric" maxlength="5" value="${v}">`;
+ ask(`<h2>${k===today?'Бүгінгі':'Кешегі'} деректі түзету</h2><p class="mut" style="margin-top:0">Дұрыс санды жаз. Бұл қосу емес, санды ауыстыру.</p>`+inp('fQ','Құран, минут',q)+inp('fB','Кітап, минут',b)+inp('fZ','Зікір, саны',x.z||0)+inp('fS','Салауат, саны',x.s||0)+
+  `<label class="sw"><span>Ораза ұстадым</span><input type="checkbox" id="fFa" ${x.fa?'checked':''}></label><label class="sw"><span>Түнде тұрдым (тәһажжуд)</span><input type="checkbox" id="fTh" ${x.th?'checked':''}></label>`,
+  [['Сақтау',()=>{const n=(id,mx)=>{const v=parseInt($(id).value);return v>=0?Math.min(v,mx):null};const nq=n('fQ',360),nb=n('fB',360),nz=n('fZ',20000),ns=n('fS',20000);
+   if(nq!==null&&nq!==q){const t=nq*60,qs=x.qs||0;if(t<=qs){x.qs=t;x.qt=0}else x.qt=t-qs}
+   if(nb!==null&&nb!==b){const t=nb*60,bs=x.bs||0;if(t<=bs){x.bs=t;x.bt=0}else x.bt=t-bs}
+   if(nz!==null)x.z=nz;if(ns!==null)x.s=ns;x.fa=$('fFa').checked?1:0;x.th=$('fTh').checked?1:0;touch(300);renderToday()}],['Бас тарту',null]])}
 function manualAdd(kind){const isMin=kind==='q'||kind==='b',nm={q:'Құран',b:'Кітап',z:'Зікір',s:'Салауат'}[kind],mx=isMin?180:2000,k=sel;
  ask(`<h2>${nm}: қолмен жазу</h2><label class="f" for="mVal">${isMin?'Неше минут оқыдың?':'Неше рет айттың?'}</label><input id="mVal" inputmode="numeric" maxlength="4" placeholder="${isMin?'мысалы, 15':'мысалы, 100'}"><p class="mut">Осыны шынымен орындадың ба? Бұл аманат.</p><p class="err" id="mErr"></p>`,
   [['Қосу',()=>{const v=parseInt($('mVal').value);if(!(v>0&&v<=mx)){ask(`<p>1-ден ${mx}-ге дейінгі сан жаз.</p>`,[['Жарайды',()=>manualAdd(kind)]]);return}
