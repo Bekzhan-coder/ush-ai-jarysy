@@ -65,7 +65,9 @@ function clean_(data) {
   var m = (data && data.m) || {};
   var books = {};
   Object.keys(m.books || {}).slice(0, 20).forEach(function (id) { var b = m.books[id] || []; books[String(id).slice(0, 60)] = [Math.max(0, +b[0] || 0), Math.max(1, +b[1] || 1)]; });
-  return {d: d, m: {qpage: Math.max(0, Math.min(604, Math.floor(+m.qpage || 0))), books: books, cur: String(m.cur || '').slice(0, 60), curName: String(m.curName || '').slice(0, 80)}};
+  var qr = /^[0-9a-f]{151}$/.test(String(m.qr || '')) ? String(m.qr) : '';
+  var qc = 0; for (var i = 0; i < qr.length; i++) { var v = parseInt(qr.charAt(i), 16); while (v) { qc += v & 1; v >>= 1; } }
+  return {d: d, m: {qpage: qr ? qc : Math.max(0, Math.min(604, Math.floor(+m.qpage || 0))), qr: qr, books: books, cur: String(m.cur || '').slice(0, 60), curName: String(m.curName || '').slice(0, 80)}};
 }
 
 /* ---------- API ---------- */
