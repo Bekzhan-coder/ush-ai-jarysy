@@ -14,5 +14,5 @@ R2=[("const SITE2=false;","const SITE2=true;"),
     ]
 for a,b in R2:
     assert a in s,a; s=s.replace(a,b)
-s=re.sub(r'config\.js\?v=\d+','config.js?v=3',s)
+s=re.sub(r'config\.js\?v=\d+','config.js?v=4',s)
 open('2/index.html','w').write(s)
