@@ -462,7 +462,7 @@ setInterval(()=>{document.querySelectorAll('[data-tick]').forEach(e=>{const s=Ma
 $('normsCard').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,x=day(sel);
  if(a==='z'||a==='s'){x[a]=(x[a]||0)+1;b.querySelector('b').textContent=x[a];try{navigator.vibrate&&navigator.vibrate(8)}catch(err){}
   const v=b.closest('.norm').querySelector('.v');const m=phaseOf(sel);v.textContent=x[a]+' / '+m[a];const bi=b.closest('.norm').querySelector('.bar');bi.classList.toggle('ok',x[a]>=m[a]);bi.firstElementChild.style.width=pct(x[a],m[a])+'%';
-  $('sToday').textContent=dayPts(sel,x);touch(3000);return}
+  $('sToday').textContent=dayPts(sel,x);$('sPts').textContent=score(data.d,today).pts;touch(3000);return}
  if(a==='fa'||a==='th'){x[a]=x[a]?0:1;touch();renderToday();return}
  if(a==='qread'){openQ(data.m.qlast||1);return}
  if(a==='bread'){openBook(curBook());return}
