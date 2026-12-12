@@ -434,7 +434,8 @@ function renderToday(){renderQuizCard();
  const x=day(sel),m=phaseOf(sel),t=score(data.d,today);
  $('sPts').textContent=t.pts;$('sToday').textContent=dayPts(sel,data.d[sel]);$('sStreak').textContent=t.st;
  $('needReg').classList.toggle('hidden',!!acc);
- $('todaySub').textContent=(sel===today?'Бүгін, ':'Кеше, ')+parse(sel).getDate()+' '+MON[parse(sel).getMonth()]+(sel>=START&&sel<=END?' · '+m.name:' · жарыс '+(sel<START?'әлі басталмады, бұл сынақ':'аяқталды'))+(sel===today?' · ақшамда ('+hhmm(maghribUTC(addDays(today,1)))+') жаңа күн':'');
+ const ld=parse(addDays(sel,1));/* күн ақшамнан басталады: түні келесі күнге жатады */
+ $('todaySub').textContent=(sel===today?'Бүгін, ':'Кеше, ')+ld.getDate()+' '+MON[ld.getMonth()]+(sel>=START&&sel<=END?' · '+m.name:' · жарыс '+(sel<START?'әлі басталмады, бұл сынақ':'аяқталды'))+(sel===today?' · ақшамда ('+hhmm(maghribUTC(addDays(today,1)))+') жаңа күн':'');
  const q=qmOf(x),b=bmOf(x),bk=curBook(),ws=weekStart(sel);let wfa=0,wth=0;for(let i=0;i<7;i++){const k=addDays(ws,i),y=data.d[k];if(y){wfa+=y.fa?1:0;wth+=y.th?1:0}}
  const bar=(v,t)=>`<div class="bar ${v>=t?'ok':''}"><i style="width:${pct(v,t)}%"></i></div>`;
  const dots=(n,t)=>`<div class="dots">${Array.from({length:Math.max(t,n)},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
