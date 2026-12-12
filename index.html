@@ -446,7 +446,7 @@ function renderToday(){renderQuizCard();
   <div class="row"><button class="pri" data-act="qread">Сайтта оқу</button><button data-act="qtimer" ${tcur?'disabled':''}>Таймер</button><button data-act="qman">Қолмен</button></div>
   <div class="sub" style="margin:8px 0 0">Таймер: мұсхафтан не <a href="https://quran.kz" target="_blank" rel="noopener">Quran.kz</a> сайтынан оқығанда қос.</div></div>`+
  `<div class="norm"><div class="nh"><h3>Кітап</h3><span class="v">${b} / ${m.b} мин</span></div>${bar(b,m.b)}
-  <div class="sub">${bk?esc(bk.title):'Бекітілген кітаптар жақында қосылады'}</div>${planLine()}${timerHtml('b')}
+  <div class="sub">${bk?esc(bk.title)+': '+bookPct(bk)+'% оқылды':'Бекітілген кітаптар жақында қосылады'}</div>${planLine()}${timerHtml('b')}
   <div class="row"><button class="pri" data-act="bread" ${bk?'':'disabled'}>Сайтта оқу</button><button data-act="btimer" ${tcur?'disabled':''}>Таймер</button><button data-act="bman">Қолмен</button></div></div>`+
  `<div class="norm"><div class="nh"><h3>Зікір</h3><span class="v">${x.z||0} / ${m.z}</span></div>${bar(x.z||0,m.z)}
   <button class="tasbih" data-act="z"><span class="ar">سُبْحَانَ اللّٰهِ وَالْحَمْدُ لِلّٰهِ وَلَا إِلٰهَ إِلَّا اللّٰهُ وَاللّٰهُ أَكْبَرُ</span>Субханаллаһи уәл-хамдулилләһи уә лә иләһә иллаллаһу уаллаһу әкбар<b>${x.z||0}</b></button><div class="row"><button data-act="zman">Санын жазу</button></div></div>`+
@@ -544,7 +544,7 @@ function renderRating(){const adm=!!(board&&board.admin);if(adm&&!admG){admG=acc
  const mo=lbT>=0?MONTHS[lbT]:null;$('lbMonth').classList.toggle('hidden',!mo);
  if(mo)$('lbMonth').textContent=mo.name+' айының ұпайы'+(today<mo.from?': ай әлі басталған жоқ.':today>mo.to?': ай аяқталды, нәтиже түпкілікті.':', ай жалғасып жатыр.');
  $('lbEmpty').classList.toggle('hidden',L.length>0);
- $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&p.v>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div>${p.book?'<div class="pc">'+esc(String(p.book).slice(0,28))+'</div>':''}</div><span class="pt">${p.v}<small>${+p.st||0} күн</small></span></li>`).join('');
+ $('lb').innerHTML=L.map((p,i)=>`<li class="${acc&&p.id===acc.id?'me':''} ${i<3&&p.v>0?'r'+(i+1):''}"><span class="rk">${i+1}</span><div><div class="nm">${esc(p.nick)}</div>${p.book?'<div class="pc">'+esc(String(p.book).slice(0,28))+' '+(+p.bp||0)+'%</div>':''}</div><span class="pt">${p.v}<small>${+p.st||0} күн</small></span></li>`).join('');
  if(SITE2)renderSite2(val);
  const T=board&&board.total;
  $('grp').innerHTML=T?`<tr><td>Құран оқыдық</td><td class="n">${Math.round(T.q/60)} сағат</td></tr><tr><td>Кітап оқыдық</td><td class="n">${Math.round(T.b/60)} сағат</td></tr><tr><td>Зікір</td><td class="n">${T.z}</td></tr><tr><td>Салауат</td><td class="n">${T.s}</td></tr>`:'<tr><td class="mut">Ортақ деректер қосылғанда көрінеді.</td></tr>'}
